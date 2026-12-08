@@ -286,6 +286,36 @@ def build_common_arg_parser(description: str) -> argparse.ArgumentParser:
         action="store_true",
         help="Disable SO_KEEPALIVE",
     )
+    parser.add_argument(
+        "--keepalive-idle",
+        type=int,
+        default=60,
+        help="TCP_KEEPIDLE seconds before first probe",
+    )
+    parser.add_argument(
+        "--keepalive-interval",
+        type=int,
+        default=10,
+        help="TCP_KEEPINTVL seconds between probes",
+    )
+    parser.add_argument(
+        "--keepalive-count",
+        type=int,
+        default=5,
+        help="TCP_KEEPCNT unacknowledged probes before drop",
+    )
+    parser.add_argument(
+        "--session-rate",
+        type=float,
+        default=20.0,
+        help="Per-session requests/sec limit after login",
+    )
+    parser.add_argument(
+        "--login-rate-per-ip",
+        type=float,
+        default=200.0,
+        help="Pre-login requests/sec limit per IP",
+    )
     parser.add_argument("--recv-buf", type=int, default=None, help="SO_RCVBUF bytes")
     parser.add_argument("--send-buf", type=int, default=None, help="SO_SNDBUF bytes")
     parser.add_argument("--metrics-csv", default=None, help="Optional CSV output path")
@@ -297,11 +327,16 @@ def core_from_args(args: argparse.Namespace) -> ExamServerCore:
     limits = ServerLimitsConfig(
         max_connections=args.max_conns,
         max_prelogin_per_ip=args.max_prelogin_per_ip,
+        login_rate_per_ip=args.login_rate_per_ip,
+        session_rate_per_s=args.session_rate,
         max_in_flight=args.max_in_flight,
         prelogin_timeout_s=args.prelogin_timeout,
         read_timeout_s=args.read_timeout,
         tcp_nodelay=not args.no_nodelay,
         so_keepalive=not args.no_keepalive,
+        keepalive_idle_s=args.keepalive_idle,
+        keepalive_interval_s=args.keepalive_interval,
+        keepalive_count=args.keepalive_count,
         recv_buf_bytes=args.recv_buf,
         send_buf_bytes=args.send_buf,
     )

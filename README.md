@@ -6,6 +6,7 @@ Transport-layer design, load testing, and hardening of a crash-safe TCP online-e
 
 ### Member A (Server & Correctness)
 - `docs/protocol_spec.md` — Wire protocol specification, error codes, state diagram, and sequence diagrams (`LOGIN`, `SAVE`, `RESUME`, `SUBMIT`).
+- `docs/report_member_a.md` — Member A report draft (Sections 3, 4, 8, 9), AI/third-party declaration, and viva readiness guide.
 - `protocol.py` — 4-byte big-endian length-prefixed JSON framing (`recv_exact`, `send_all`, sync/async frame helpers, validation).
 - `store.py` — Crash-safe SQLite WAL store with dedicated writer thread and configurable `per_save` vs `group_commit` durability policies.
 - `session.py` — Session lifecycle, authoritative server timer, `RESUME` recovery summary, and idempotent `SAVE`/`SUBMIT`.
@@ -15,9 +16,13 @@ Transport-layer design, load testing, and hardening of a crash-safe TCP online-e
 - `server_threaded.py` — **V1** thread-per-connection server.
 - `server_pool.py` — **V2** bounded thread-pool + bounded queue server.
 - `server_async.py` — **V3** `asyncio` event-loop server.
+- `Dockerfile.server` — Server container image with `ss`, `nstat`, `tcpdump`, and `pidstat` tools.
+- `Makefile` & `run_all.sh` — Reproducible test and experiment runner entrypoints.
 - `tests/` — `pytest` unit, concurrency, limit, and subprocess kill-and-restart recovery suite.
 - `experiments/analytical_a.py` — Queue sizing, Little's Law, and $M/M/1$ / $M/M/c$ calculations.
-- `experiments/verify_e5_zero_loss.py` — Automated crash-recovery zero-loss verification script.
+- `experiments/run_e1_e3_local.py` — Local E1 (V1/V2/V3) and E3 (deadline spike) benchmark runner.
+- `experiments/verify_e5_zero_loss.py` — Automated disconnect + crash-recovery zero-loss verification script.
+- `experiments/verify_e7_defense.py` — Automated E7 defense verification (slowloris timeout, pre-login cap, rate limit).
 
 ### Member B (Network, Load & Analysis — Upcoming)
 - `loadgen/` — Realistic 2,000-client load generator & behavior models.

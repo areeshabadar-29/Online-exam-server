@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import random
 import socket
 import subprocess
 import sys
@@ -39,7 +40,10 @@ def run_e5_verification(
     flush_policy: str = "group_commit",
     clients: int = 20,
     questions_per_client: int = 5,
+    disconnect_rate: float = 0.05,
+    seed: int = 42,
 ) -> None:
+    rng = random.Random(seed)
     with tempfile.TemporaryDirectory() as tmpdir:
         db_path = Path(tmpdir) / "e5_crash.db"
         port1 = _free_port()
@@ -57,13 +61,15 @@ def run_e5_verification(
         ]
         proc1 = subprocess.Popen(cmd1, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         acked: dict[str, tuple[str, set[str]]] = {}
+        disconnect_recoveries = 0
 
         try:
             _wait_ready(port1)
             for c in range(clients):
                 sid = f"e5-student-{c}"
                 saved: set[str] = set()
-                with socket.create_connection(("127.0.0.1", port1), timeout=5.0) as sock:
+                sock = socket.create_connection(("127.0.0.1", port1), timeout=5.0)
+                try:
                     write_frame(
                         sock,
                         {"type": "LOGIN", "seq": 1, "student_id": sid, "exam_id": "E5-TEST"},
@@ -72,6 +78,17 @@ def run_e5_verification(
                     assert l_ack and l_ack["ok"], f"LOGIN failed: {l_ack}"
                     tok = l_ack["token"]
                     for q in range(1, questions_per_client + 1):
+                        if rng.random() < disconnect_rate:
+                            # Simulate sudden network drop + backoff with jitter + RESUME.
+                            sock.close()
+                            time.sleep(rng.uniform(0.01, 0.04))
+                            sock = socket.create_connection(("127.0.0.1", port1), timeout=5.0)
+                            write_frame(sock, {"type": "RESUME", "seq": 50 + q, "token": tok})
+                            res_ack = read_frame(sock)
+                            assert res_ack and res_ack["ok"]
+                            assert set(res_ack["saved_questions"].keys()) == saved
+                            disconnect_recoveries += 1
+
                         qid = f"Q{q}"
                         write_frame(
                             sock,
@@ -87,6 +104,8 @@ def run_e5_verification(
                         assert s_ack and s_ack["ok"], f"SAVE failed: {s_ack}"
                         saved.add(qid)
                     acked[sid] = (tok, saved)
+                finally:
+                    sock.close()
         finally:
             crash_t0 = time.perf_counter()
             proc1.kill()
@@ -129,7 +148,8 @@ def run_e5_verification(
         total_acked = clients * questions_per_client
         print(
             f"E5 Verification ({server_script}, {flush_policy}): "
-            f"acked={total_acked}, lost={lost}, recovery_ms={recovery_ms:.1f} ms"
+            f"acked={total_acked}, disconnect_resumes={disconnect_recoveries}, "
+            f"lost={lost}, recovery_ms={recovery_ms:.1f} ms"
         )
         assert lost == 0, f"Detected {lost} lost answers!"
 
@@ -140,10 +160,14 @@ if __name__ == "__main__":
     parser.add_argument("--flush-policy", default="group_commit", choices=("per_save", "group_commit"))
     parser.add_argument("--clients", type=int, default=20)
     parser.add_argument("--questions", type=int, default=5)
+    parser.add_argument("--disconnect-rate", type=float, default=0.05)
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     run_e5_verification(
         server_script=args.server,
         flush_policy=args.flush_policy,
         clients=args.clients,
         questions_per_client=args.questions,
+        disconnect_rate=args.disconnect_rate,
+        seed=args.seed,
     )
