@@ -28,6 +28,6 @@ e7:
 	$(PYTHON) experiments/verify_e7_defense.py
 
 analytical:
-	$(PYTHON) experiments/analytical_a.py
+	$(PYTHON) experiments/analytical_a.py --compare-json data/raw/e1_e3_local.json
 
 verify-a: test e5 e7 analytical e1-e3
