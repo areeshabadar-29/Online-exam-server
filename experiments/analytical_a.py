@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -124,7 +126,41 @@ def print_default_report() -> None:
     print(f"Deadline spike M/M/1 (group-commit mu=1000/s): stable={spike_group.stable}, rho={spike_group.utilization_rho:.2f}, W={spike_group.mean_response_time_w_s*1000:.2f} ms")
 
 
+def compare_with_measurements(json_path: Path) -> None:
+    data = json.loads(json_path.read_text(encoding="utf-8"))
+    print(f"\n=== Analytical Model vs Measured Comparison ({json_path}) ===")
+    for row in data.get("e1", []):
+        rps = float(row["throughput_rps_mean"])
+        w_s = float(row["mean_ms_mean"]) / 1000.0
+        l_est = littles_law_concurrency(rps, w_s)
+        print(
+            f"  [E1] {row['server']:<19} clients={row['clients']:<4} "
+            f"lambda_meas={rps:<7} W_meas={row['mean_ms_mean']:<6}ms "
+            f"Little's L=lambda*W={l_est:.2f} (active in-flight)"
+        )
+    for row in data.get("e3", []):
+        rps = float(row["throughput_rps_mean"])
+        w_s = float(row["mean_ms_mean"]) / 1000.0
+        l_est = littles_law_concurrency(rps, w_s)
+        print(
+            f"  [E3] policy={row['flush_policy']:<12} nodelay={str(row['tcp_nodelay']):<5} "
+            f"lambda_meas={rps:<7} W_meas={row['mean_ms_mean']:<6}ms "
+            f"Little's L={l_est:.2f}"
+        )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run Member A analytical queue models")
-    parser.parse_args()
+    parser.add_argument(
+        "--compare-json",
+        default=None,
+        help="Optional E1/E3 JSON summary to compare against analytical predictions",
+    )
+    args = parser.parse_args()
     print_default_report()
+    if args.compare_json:
+        p = Path(args.compare_json)
+        if p.exists():
+            compare_with_measurements(p)
+        else:
+            print(f"Comparison file not found: {p}")
