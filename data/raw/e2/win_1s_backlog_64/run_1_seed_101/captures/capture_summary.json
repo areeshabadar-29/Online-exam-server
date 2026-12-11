@@ -1,0 +1,37 @@
+{
+  "samples": 2,
+  "peak_time_wait": 37,
+  "peak_established": 6,
+  "last_nstat": {},
+  "timeline": [
+    {
+      "t_s": 0.0,
+      "states": {
+        "LISTENING": 1,
+        "TIME_WAIT": 1
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 22,
+        "TIME_WAIT": 515,
+        "SYN_SENT": 6
+      },
+      "nstat": {}
+    },
+    {
+      "t_s": 0.568,
+      "states": {
+        "LISTENING": 1,
+        "ESTABLISHED": 6,
+        "TIME_WAIT": 37
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 28,
+        "TIME_WAIT": 551,
+        "SYN_SENT": 6
+      },
+      "nstat": {}
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "elapsed_s": 33.1891,
+  "completed_clients": 59,
+  "error_rate": 0.010331,
+  "latency_mean_ms": 227.93,
+  "latency_p95_ms": 402.249,
+  "jains_clients": 0.99842,
+  "jains_groups": 0.88497,
+  "lab_p95_ms": 339.022,
+  "hostel_p95_ms": 379.784,
+  "mobile_p95_ms": 462.787,
+  "run_index": 1,
+  "seed": 301
+}

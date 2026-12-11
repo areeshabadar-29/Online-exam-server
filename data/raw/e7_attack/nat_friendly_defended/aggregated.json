@@ -1,0 +1,80 @@
+{
+  "repeats": 5,
+  "legit_success_pct_mean": 100.0,
+  "legit_success_pct_ci95": 0.0,
+  "legit_success_pct_ci_low": 100.0,
+  "legit_success_pct_ci_high": 100.0,
+  "legit_p95_ms_mean": 449.768,
+  "legit_p95_ms_ci95": 767.1243,
+  "legit_p95_ms_ci_low": -317.3563,
+  "legit_p95_ms_ci_high": 1216.8923,
+  "legit_mean_ms_mean": 126.0498,
+  "legit_mean_ms_ci95": 141.848,
+  "legit_mean_ms_ci_low": -15.7982,
+  "legit_mean_ms_ci_high": 267.8978,
+  "error_rate_mean": 0.0,
+  "error_rate_ci95": 0.0,
+  "error_rate_ci_low": 0.0,
+  "error_rate_ci_high": 0.0,
+  "attack_sockets_opened_mean": 12.0,
+  "attack_sockets_opened_ci95": 0.0,
+  "attack_sockets_opened_ci_low": 12.0,
+  "attack_sockets_opened_ci_high": 12.0,
+  "run_index_mean": 3.0,
+  "run_index_ci95": 1.9632,
+  "run_index_ci_low": 1.0368,
+  "run_index_ci_high": 4.9632,
+  "seed_mean": 403.0,
+  "seed_ci95": 1.9632,
+  "seed_ci_low": 401.0368,
+  "seed_ci_high": 404.9632,
+  "exp_name": "e7_attack",
+  "config_name": "nat_friendly_defended",
+  "runs": [
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 1554.861,
+      "legit_mean_ms": 330.127,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 12,
+      "run_index": 1,
+      "seed": 401
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 183.277,
+      "legit_mean_ms": 83.525,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 12,
+      "run_index": 2,
+      "seed": 402
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 162.632,
+      "legit_mean_ms": 69.161,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 12,
+      "run_index": 3,
+      "seed": 403
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 166.925,
+      "legit_mean_ms": 69.499,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 12,
+      "run_index": 4,
+      "seed": 404
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 181.145,
+      "legit_mean_ms": 77.937,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 12,
+      "run_index": 5,
+      "seed": 405
+    }
+  ]
+}

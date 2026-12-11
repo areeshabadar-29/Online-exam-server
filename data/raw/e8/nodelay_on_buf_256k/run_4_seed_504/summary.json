@@ -1,0 +1,13 @@
+{
+  "elapsed_s": 3.3818,
+  "goodput_rps": 83.899,
+  "latency_mean_ms": 413.658,
+  "latency_p95_ms": 1261.711,
+  "latency_p99_ms": 1264.309,
+  "get_paper_mean_ms": 200.845,
+  "save_mean_ms": 539.172,
+  "jains_clients": 1.0,
+  "error_rate": 0.0,
+  "run_index": 4,
+  "seed": 504
+}

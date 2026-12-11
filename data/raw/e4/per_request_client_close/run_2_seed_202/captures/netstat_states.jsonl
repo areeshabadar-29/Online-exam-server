@@ -1,0 +1,5 @@
+{"t_s": 0.0, "states": {"LISTENING": 1, "ESTABLISHED": 6, "TIME_WAIT": 1}, "states_total": {"LISTENING": 23, "ESTABLISHED": 28, "SYN_SENT": 6, "TIME_WAIT": 2133}, "nstat": {}}
+{"t_s": 0.537, "states": {"LISTENING": 1, "ESTABLISHED": 60, "TIME_WAIT": 92}, "states_total": {"LISTENING": 23, "ESTABLISHED": 82, "SYN_SENT": 6, "TIME_WAIT": 2224}, "nstat": {}}
+{"t_s": 1.115, "states": {"LISTENING": 1, "ESTABLISHED": 58, "TIME_WAIT": 169}, "states_total": {"LISTENING": 23, "ESTABLISHED": 80, "SYN_SENT": 6, "TIME_WAIT": 2301}, "nstat": {}}
+{"t_s": 1.681, "states": {"LISTENING": 1, "ESTABLISHED": 52, "TIME_WAIT": 233}, "states_total": {"LISTENING": 23, "ESTABLISHED": 74, "SYN_SENT": 6, "TIME_WAIT": 2365}, "nstat": {}}
+{"t_s": 2.257, "states": {"LISTENING": 1, "ESTABLISHED": 32, "TIME_WAIT": 304}, "states_total": {"LISTENING": 23, "ESTABLISHED": 54, "SYN_SENT": 6, "TIME_WAIT": 2436}, "nstat": {}}
