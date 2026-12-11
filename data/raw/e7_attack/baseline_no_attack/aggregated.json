@@ -1,0 +1,80 @@
+{
+  "repeats": 5,
+  "legit_success_pct_mean": 100.0,
+  "legit_success_pct_ci95": 0.0,
+  "legit_success_pct_ci_low": 100.0,
+  "legit_success_pct_ci_high": 100.0,
+  "legit_p95_ms_mean": 171.5562,
+  "legit_p95_ms_ci95": 45.0446,
+  "legit_p95_ms_ci_low": 126.5116,
+  "legit_p95_ms_ci_high": 216.6008,
+  "legit_mean_ms_mean": 75.093,
+  "legit_mean_ms_ci95": 24.9145,
+  "legit_mean_ms_ci_low": 50.1785,
+  "legit_mean_ms_ci_high": 100.0075,
+  "error_rate_mean": 0.0,
+  "error_rate_ci95": 0.0,
+  "error_rate_ci_low": 0.0,
+  "error_rate_ci_high": 0.0,
+  "attack_sockets_opened_mean": 0.0,
+  "attack_sockets_opened_ci95": 0.0,
+  "attack_sockets_opened_ci_low": 0.0,
+  "attack_sockets_opened_ci_high": 0.0,
+  "run_index_mean": 3.0,
+  "run_index_ci95": 1.9632,
+  "run_index_ci_low": 1.0368,
+  "run_index_ci_high": 4.9632,
+  "seed_mean": 403.0,
+  "seed_ci95": 1.9632,
+  "seed_ci_low": 401.0368,
+  "seed_ci_high": 404.9632,
+  "exp_name": "e7_attack",
+  "config_name": "baseline_no_attack",
+  "runs": [
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 181.956,
+      "legit_mean_ms": 86.34,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 0,
+      "run_index": 1,
+      "seed": 401
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 205.454,
+      "legit_mean_ms": 87.784,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 0,
+      "run_index": 2,
+      "seed": 402
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 163.825,
+      "legit_mean_ms": 52.188,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 0,
+      "run_index": 3,
+      "seed": 403
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 112.783,
+      "legit_mean_ms": 54.604,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 0,
+      "run_index": 4,
+      "seed": 404
+    },
+    {
+      "legit_success_pct": 100.0,
+      "legit_p95_ms": 193.763,
+      "legit_mean_ms": 94.549,
+      "error_rate": 0.0,
+      "attack_sockets_opened": 0,
+      "run_index": 5,
+      "seed": 405
+    }
+  ]
+}

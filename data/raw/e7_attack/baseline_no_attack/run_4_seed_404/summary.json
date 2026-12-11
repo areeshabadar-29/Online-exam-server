@@ -1,0 +1,9 @@
+{
+  "legit_success_pct": 100.0,
+  "legit_p95_ms": 112.783,
+  "legit_mean_ms": 54.604,
+  "error_rate": 0.0,
+  "attack_sockets_opened": 0,
+  "run_index": 4,
+  "seed": 404
+}

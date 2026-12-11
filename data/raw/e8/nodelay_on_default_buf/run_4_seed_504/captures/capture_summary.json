@@ -1,0 +1,68 @@
+{
+  "samples": 4,
+  "peak_time_wait": 7,
+  "peak_established": 78,
+  "last_nstat": {},
+  "timeline": [
+    {
+      "t_s": 0.0,
+      "states": {
+        "LISTENING": 1,
+        "ESTABLISHED": 2,
+        "TIME_WAIT": 1
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 27,
+        "SYN_SENT": 6,
+        "TIME_WAIT": 938
+      },
+      "nstat": {}
+    },
+    {
+      "t_s": 0.727,
+      "states": {
+        "LISTENING": 1,
+        "ESTABLISHED": 78,
+        "TIME_WAIT": 2
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 103,
+        "SYN_SENT": 6,
+        "TIME_WAIT": 939
+      },
+      "nstat": {}
+    },
+    {
+      "t_s": 1.464,
+      "states": {
+        "LISTENING": 1,
+        "ESTABLISHED": 76,
+        "TIME_WAIT": 3
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 101,
+        "SYN_SENT": 6,
+        "TIME_WAIT": 940
+      },
+      "nstat": {}
+    },
+    {
+      "t_s": 2.13,
+      "states": {
+        "LISTENING": 1,
+        "ESTABLISHED": 68,
+        "TIME_WAIT": 7
+      },
+      "states_total": {
+        "LISTENING": 23,
+        "ESTABLISHED": 93,
+        "SYN_SENT": 6,
+        "TIME_WAIT": 944
+      },
+      "nstat": {}
+    }
+  ]
+}

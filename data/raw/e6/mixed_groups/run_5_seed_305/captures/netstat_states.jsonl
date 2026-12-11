@@ -1,0 +1,55 @@
+{"t_s": 0.0, "states": {"LISTENING": 1, "TIME_WAIT": 1}, "states_total": {"LISTENING": 23, "ESTABLISHED": 20, "TIME_WAIT": 214, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 0.547, "states": {"LISTENING": 1, "ESTABLISHED": 76, "TIME_WAIT": 2}, "states_total": {"LISTENING": 23, "ESTABLISHED": 96, "TIME_WAIT": 215, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 1.136, "states": {"LISTENING": 1, "ESTABLISHED": 108, "TIME_WAIT": 10}, "states_total": {"LISTENING": 23, "ESTABLISHED": 128, "TIME_WAIT": 223, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 1.769, "states": {"LISTENING": 1, "ESTABLISHED": 84, "TIME_WAIT": 23}, "states_total": {"LISTENING": 23, "ESTABLISHED": 104, "TIME_WAIT": 236, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 2.402, "states": {"LISTENING": 1, "ESTABLISHED": 46, "TIME_WAIT": 46}, "states_total": {"LISTENING": 23, "ESTABLISHED": 66, "TIME_WAIT": 259, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 3.016, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 3.621, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 4.22, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 4.836, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 5.437, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 20, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 6.036, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 20, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 6.653, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 7.27, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 7.87, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 8.486, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 9.086, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 8}, "nstat": {}}
+{"t_s": 9.703, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 281, "SYN_SENT": 8}, "nstat": {}}
+{"t_s": 10.303, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 23, "TIME_WAIT": 281, "SYN_SENT": 9}, "nstat": {}}
+{"t_s": 10.919, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 23, "TIME_WAIT": 281, "SYN_SENT": 9}, "nstat": {}}
+{"t_s": 11.52, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 21, "TIME_WAIT": 281, "SYN_SENT": 9}, "nstat": {}}
+{"t_s": 12.119, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 24, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 12.719, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 13.336, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 13.935, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 14.552, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 15.147, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 15.706, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 16.288, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 281, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 16.881, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 280, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 17.444, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 280, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 18.048, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 24, "TIME_WAIT": 279, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 18.615, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 24, "TIME_WAIT": 279, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 19.18, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 24, "TIME_WAIT": 267, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 19.731, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 248, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 20.298, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 248, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 20.899, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 26, "TIME_WAIT": 213, "SYN_SENT": 7}, "nstat": {}}
+{"t_s": 21.498, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 22.098, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 22.698, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 23.281, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 23.896, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 24.465, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 25, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 25.064, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 25, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 25.664, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 25, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 26.281, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 26.88, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 27.48, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 28.031, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 28.631, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 29.212, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 29.814, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 30.415, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 31.014, "states": {"LISTENING": 1, "ESTABLISHED": 2, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 27, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 31.613, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 25, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 32.231, "states": {"LISTENING": 1, "TIME_WAIT": 68}, "states_total": {"LISTENING": 23, "ESTABLISHED": 25, "TIME_WAIT": 213, "SYN_SENT": 6}, "nstat": {}}

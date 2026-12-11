@@ -1,0 +1,207 @@
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: Dockerfile.server
+    container_name: exam-server
+    hostname: exam-server
+    cpuset: "${SERVER_CPUS:-0}"
+    cap_add:
+      - NET_ADMIN
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    sysctls:
+      net.core.somaxconn: "${SERVER_SOMAXCONN:-1024}"
+      net.ipv4.tcp_keepalive_time: "60"
+      net.ipv4.tcp_keepalive_intvl: "10"
+      net.ipv4.tcp_keepalive_probes: "5"
+      net.ipv4.tcp_fin_timeout: "60"
+      net.ipv4.tcp_syncookies: "${SERVER_SYNCOOKIES:-1}"
+    environment:
+      SERVER_CMD: "${SERVER_CMD:-python server_async.py --host 0.0.0.0 --port 9000 --db /data/exam.db --flush-policy group_commit --metrics-csv /results/server_metrics.csv}"
+    volumes:
+      - ../data:/results
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ip route add 172.28.0.0/16 via 172.28.10.2 2>/dev/null || true
+        exec $$SERVER_CMD
+    networks:
+      server_net:
+        ipv4_address: 172.28.10.10
+    depends_on:
+      - router
+
+  router:
+    build:
+      context: ..
+      dockerfile: labnet/Dockerfile.router
+    container_name: exam-router
+    hostname: exam-router
+    cpuset: "${ROUTER_CPUS:-0}"
+    cap_add:
+      - NET_ADMIN
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      server_net:
+        ipv4_address: 172.28.10.2
+      lab_net:
+        ipv4_address: 172.28.20.2
+      hostel_net:
+        ipv4_address: 172.28.30.2
+      mobile_net:
+        ipv4_address: 172.28.40.2
+      attack_net:
+        ipv4_address: 172.28.50.2
+
+  clients-lab:
+    build:
+      context: ..
+      dockerfile: labnet/Dockerfile.client
+    container_name: exam-clients-lab
+    hostname: clients-lab
+    cpuset: "${CLIENT_CPUS:-1}"
+    cap_add:
+      - NET_ADMIN
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      CLIENT_GROUP: "lab"
+      ROUTER_IP: "172.28.20.2"
+      SERVER_IP: "172.28.10.10"
+      EXTRA_IPS: "${LAB_EXTRA_IPS:-172.28.20.11/24,172.28.20.12/24}"
+    volumes:
+      - ../data:/app/data
+      - ../figures:/app/figures
+      - ../SETTINGS.md:/app/SETTINGS.md
+    networks:
+      lab_net:
+        ipv4_address: 172.28.20.10
+    depends_on:
+      - router
+      - server
+
+  clients-hostel:
+    build:
+      context: ..
+      dockerfile: labnet/Dockerfile.client
+    container_name: exam-clients-hostel
+    hostname: clients-hostel
+    cpuset: "${CLIENT_CPUS:-1}"
+    cap_add:
+      - NET_ADMIN
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      CLIENT_GROUP: "hostel"
+      ROUTER_IP: "172.28.30.2"
+      SERVER_IP: "172.28.10.10"
+      EXTRA_IPS: "${HOSTEL_EXTRA_IPS:-172.28.30.11/24,172.28.30.12/24}"
+    volumes:
+      - ../data:/app/data
+      - ../figures:/app/figures
+    networks:
+      hostel_net:
+        ipv4_address: 172.28.30.10
+    depends_on:
+      - router
+      - server
+
+  clients-mobile:
+    build:
+      context: ..
+      dockerfile: labnet/Dockerfile.client
+    container_name: exam-clients-mobile
+    hostname: clients-mobile
+    cpuset: "${CLIENT_CPUS:-1}"
+    cap_add:
+      - NET_ADMIN
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      CLIENT_GROUP: "mobile"
+      ROUTER_IP: "172.28.40.2"
+      SERVER_IP: "172.28.10.10"
+      EXTRA_IPS: "${MOBILE_EXTRA_IPS:-172.28.40.11/24,172.28.40.12/24}"
+    volumes:
+      - ../data:/app/data
+      - ../figures:/app/figures
+    networks:
+      mobile_net:
+        ipv4_address: 172.28.40.10
+    depends_on:
+      - router
+      - server
+
+  attacker:
+    build:
+      context: ..
+      dockerfile: labnet/Dockerfile.attacker
+    container_name: exam-attacker
+    hostname: attacker
+    cpuset: "${CLIENT_CPUS:-1}"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    environment:
+      CLIENT_GROUP: "attacker"
+      ROUTER_IP: "172.28.50.2"
+      SERVER_IP: "172.28.10.10"
+    volumes:
+      - ../data:/app/data
+      - ../figures:/app/figures
+    networks:
+      attack_net:
+        ipv4_address: 172.28.50.10
+    depends_on:
+      - router
+      - server
+
+networks:
+  server_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+  lab_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.20.0/24
+  hostel_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.30.0/24
+  mobile_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.40.0/24
+  attack_net:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.50.0/24

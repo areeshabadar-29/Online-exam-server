@@ -1,0 +1,15 @@
+{
+  "elapsed_s": 1.0397,
+  "completed_clients": 80,
+  "failed_clients": 0,
+  "error_rate": 0.0,
+  "latency_mean_ms": 18.034,
+  "latency_p95_ms": 31.695,
+  "setup_mean_ms": 3.118,
+  "setup_p95_ms": 5.641,
+  "setup_p99_ms": 5.887,
+  "listen_overflows": 0,
+  "listen_drops": 0,
+  "run_index": 5,
+  "seed": 105
+}

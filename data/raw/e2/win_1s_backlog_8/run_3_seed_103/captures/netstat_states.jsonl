@@ -1,0 +1,2 @@
+{"t_s": 0.0, "states": {"LISTENING": 1, "TIME_WAIT": 2}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 271, "SYN_SENT": 6}, "nstat": {}}
+{"t_s": 0.588, "states": {"LISTENING": 1, "TIME_WAIT": 52}, "states_total": {"LISTENING": 23, "ESTABLISHED": 22, "TIME_WAIT": 321, "SYN_SENT": 6}, "nstat": {}}

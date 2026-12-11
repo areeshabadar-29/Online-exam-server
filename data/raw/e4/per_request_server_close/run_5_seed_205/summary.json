@@ -1,0 +1,12 @@
+{
+  "elapsed_s": 2.9515,
+  "total_handshakes": 330,
+  "handshakes_per_s": 111.808,
+  "connect_err": 0,
+  "error_rate": 0.0,
+  "latency_mean_ms": 216.709,
+  "latency_p95_ms": 530.471,
+  "peak_time_wait": 259,
+  "run_index": 5,
+  "seed": 205
+}
