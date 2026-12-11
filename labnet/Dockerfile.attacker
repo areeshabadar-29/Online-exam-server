@@ -1,0 +1,24 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    hping3 \
+    iproute2 \
+    iputils-ping \
+    tcpdump \
+    procps \
+    net-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY protocol.py ./
+COPY loadgen/ ./loadgen/
+COPY experiments/ ./experiments/
+COPY labnet/client_entrypoint.sh ./labnet/
+RUN chmod +x /app/labnet/client_entrypoint.sh
+
+ENTRYPOINT ["/app/labnet/client_entrypoint.sh"]
+CMD ["sleep", "infinity"]
