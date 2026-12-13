@@ -178,3 +178,14 @@ Appended automatically at the start of every experiment run (Task B3).
 | Python | `3.13.7` |
 | Docker | `not installed` |
 | Linux `sysctl` | `N/A on non-Linux host (Docker/Linux VM required for tc/sysctl)` |
+## Run `e5_crash_recovery` — 2026-12-13T12:03:44Z
+
+| Property | Value |
+| :--- | :--- |
+| OS / Kernel | `Windows 10` (AMD64) |
+| OS Version | `10.0.19045` |
+| Logical CPUs | `4` |
+| Total RAM | `15.88 GiB` |
+| Python | `3.13.9` |
+| Docker | `Docker version 29.10.1, build c48360f` |
+| Linux `sysctl` | `N/A on non-Linux host (Docker/Linux VM required for tc/sysctl)` |
