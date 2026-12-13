@@ -1,6 +1,6 @@
 PYTHON ?= python
 
-.PHONY: help install test e1-e3 e5 e7 analytical verify-a e2-local e4-local e6-local e7-local e8-local analytical-b verify-b docker-up docker-verify docker-b docker-down
+.PHONY: help install test e1-e3 e5 e5-ci e7 analytical verify-a e2-local e4-local e6-local e7-local e8-local analytical-b verify-b docker-up docker-verify docker-b docker-down
 
 help:
 	@echo "Targets:"
@@ -34,6 +34,9 @@ e1-e3:
 
 e5:
 	$(PYTHON) experiments/verify_e5_zero_loss.py --server server_async.py --flush-policy group_commit
+
+e5-ci:
+	$(PYTHON) experiments/exp_e5_crash_recovery.py
 
 e7:
 	$(PYTHON) experiments/verify_e7_defense.py
