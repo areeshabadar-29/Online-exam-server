@@ -1,0 +1,170 @@
+{
+  "e5": [
+    {
+      "flush_policy": "per_save",
+      "repeats": 5,
+      "total_acked": 600,
+      "total_lost": 0,
+      "total_duplicates": 0,
+      "total_mid_exam_resumes": 31,
+      "recovery_time_ms_mean": 1264.45,
+      "recovery_time_ms_ci95": 395.86,
+      "storm_duration_ms_mean": 537.3,
+      "storm_duration_ms_ci95": 307.39,
+      "resume_mean_ms_mean": 108.56,
+      "resume_mean_ms_ci95": 30.73,
+      "resume_p95_ms_mean": 181.3,
+      "resume_p95_ms_ci95": 71.5,
+      "runs": [
+        {
+          "seed": 601,
+          "flush_policy": "per_save",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 6,
+          "recovery_time_ms": 978.18,
+          "storm_duration_ms": 452.82,
+          "resume_mean_ms": 71.62,
+          "resume_p95_ms": 114.72
+        },
+        {
+          "seed": 602,
+          "flush_policy": "per_save",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 7,
+          "recovery_time_ms": 975.62,
+          "storm_duration_ms": 423.97,
+          "resume_mean_ms": 111.15,
+          "resume_p95_ms": 127.75
+        },
+        {
+          "seed": 603,
+          "flush_policy": "per_save",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 5,
+          "recovery_time_ms": 1203.92,
+          "storm_duration_ms": 977.2,
+          "resume_mean_ms": 127.64,
+          "resume_p95_ms": 207.74
+        },
+        {
+          "seed": 604,
+          "flush_policy": "per_save",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 7,
+          "recovery_time_ms": 1715.51,
+          "storm_duration_ms": 450.51,
+          "resume_mean_ms": 133.5,
+          "resume_p95_ms": 249.06
+        },
+        {
+          "seed": 605,
+          "flush_policy": "per_save",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 6,
+          "recovery_time_ms": 1449.04,
+          "storm_duration_ms": 381.98,
+          "resume_mean_ms": 98.89,
+          "resume_p95_ms": 207.22
+        }
+      ]
+    },
+    {
+      "flush_policy": "group_commit",
+      "repeats": 5,
+      "total_acked": 600,
+      "total_lost": 0,
+      "total_duplicates": 0,
+      "total_mid_exam_resumes": 31,
+      "recovery_time_ms_mean": 2373.76,
+      "recovery_time_ms_ci95": 1637.0,
+      "storm_duration_ms_mean": 539.36,
+      "storm_duration_ms_ci95": 213.27,
+      "resume_mean_ms_mean": 126.51,
+      "resume_mean_ms_ci95": 91.41,
+      "resume_p95_ms_mean": 289.43,
+      "resume_p95_ms_ci95": 269.09,
+      "runs": [
+        {
+          "seed": 601,
+          "flush_policy": "group_commit",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 6,
+          "recovery_time_ms": 966.36,
+          "storm_duration_ms": 637.93,
+          "resume_mean_ms": 219.83,
+          "resume_p95_ms": 484.12
+        },
+        {
+          "seed": 602,
+          "flush_policy": "group_commit",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 7,
+          "recovery_time_ms": 962.2,
+          "storm_duration_ms": 766.37,
+          "resume_mean_ms": 192.12,
+          "resume_p95_ms": 564.4
+        },
+        {
+          "seed": 603,
+          "flush_policy": "group_commit",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 5,
+          "recovery_time_ms": 3782.76,
+          "storm_duration_ms": 390.47,
+          "resume_mean_ms": 70.44,
+          "resume_p95_ms": 144.49
+        },
+        {
+          "seed": 604,
+          "flush_policy": "group_commit",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 7,
+          "recovery_time_ms": 3084.53,
+          "storm_duration_ms": 353.6,
+          "resume_mean_ms": 85.88,
+          "resume_p95_ms": 144.72
+        },
+        {
+          "seed": 605,
+          "flush_policy": "group_commit",
+          "acked_answers": 120,
+          "db_rows": 120,
+          "lost_answers": 0,
+          "duplicate_answers": 0,
+          "mid_exam_resumes": 6,
+          "recovery_time_ms": 3072.94,
+          "storm_duration_ms": 548.44,
+          "resume_mean_ms": 64.28,
+          "resume_p95_ms": 109.43
+        }
+      ]
+    }
+  ]
+}
