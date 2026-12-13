@@ -50,11 +50,48 @@ Implemented in `limits.py` and `server_common.py`:
 
 ## Section 9: Concurrency & Durability Evaluation (`E1`, `E3`, `E5`)
 
-- **V1 (`server_threaded.py`):** Thread-per-connection blocking sockets. Simple, but OS thread stacks, context-switching, and Python GIL overhead degrade scalability as connections approach 2,000.
-- **V2 (`server_pool.py`):** Fixed `ThreadPoolExecutor`/worker pool with a bounded queue (`pool_size`, `queue_capacity`). Protects memory and thread count, returning `BUSY` when saturated, though persistent connections tie up worker threads (head-of-line blocking when active clients exceed `pool_size`).
-- **V3 (`server_async.py`):** Single-threaded `asyncio` event loop handling 2,000+ concurrent sockets with minimal memory per connection, offloading durable SQLite operations to a bounded thread pool + `ExamStore` writer thread.
-- **`per_save` vs `group_commit`:** Under `per_save`, each `SAVE`/`SUBMIT` incurs its own SQLite `COMMIT` (`fsync`), bounding throughput to disk sync rate ($\approx 100$–$200$ ops/s). Under `group_commit` (`5 ms` batching window, max batch 64 with `SAVEPOINT` isolation), concurrent writes share a single `COMMIT`, keeping `rho < 1` during the 2,000-submit deadline spike while still guaranteeing zero lost acknowledged answers.
-- *(Insert final Docker E1/E3/E5 plots and 95% CI tables here after running with Member B's `labnet/` and `loadgen/`.)*
+> **Measurement Environment Note:** All numbers below are 5-repeat means with 95% Student-$t$ confidence intervals ($t_{0.975,4} = 2.7764$) measured locally on the Windows host (`data/raw/e1_e3_local.json`, `data/raw/e5_summary.json`). Docker `tc`/NAT scaling runs use `labnet/docker-compose.yml`.
+
+### 9.1 E1 — Concurrency Model Comparison (`run_e1_e3_local.py`, 5 repeats)
+
+| Model | Clients | Errors | Throughput ± 95% CI (req/s) | p95 ± 95% CI (ms) | p99 ± 95% CI (ms) | Peak RSS (MB) | Peak Handles | CPU Time (s) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `V1 Threaded` (`server_threaded.py`) | 20 | 0 | `179.88 ± 16.21` | `199.39 ± 85.41` | `251.33 ± 85.40` | `29.78` | `225.6` | `0.4344` |
+| `V2 Pool` (`server_pool.py`) | 20 | 0 | `213.74 ± 94.54` | `254.30 ± 232.99` | `289.41 ± 241.77` | `30.44` | `275.6` | `0.3938` |
+| `V3 Asyncio` (`server_async.py`) | 20 | 0 | `220.83 ± 67.77` | `236.58 ± 108.88` | `282.41 ± 119.96` | `31.37` | `241.8` | `0.3094` |
+| `V1 Threaded` (`server_threaded.py`) | 50 | 0 | `193.01 ± 147.09` | `519.31 ± 422.63` | `581.60 ± 456.48` | `34.29` | `319.6` | `0.6093` |
+| `V2 Pool` (`server_pool.py`, `pool=32`) | 50 | 0 | `142.48 ± 27.86` | `1054.94 ± 269.48` | `1114.28 ± 239.66` | `32.58` | `355.6` | `0.7531` |
+| `V3 Asyncio` (`server_async.py`) | 50 | 0 | **`267.61 ± 69.86`** | **`261.58 ± 42.51`** | **`312.48 ± 47.93`** | `39.46` | `486.2` | `0.9062` |
+
+Figure: `figures/e1_concurrency.png`. At 50 concurrent clients, `V2 Pool` (`pool_size=32`) exhibits **head-of-line queuing** (`p95 = 1054.94 ms`) because persistent connections hold workers for the entire session, `V1 Threaded` suffers thread scheduling/GIL variance (`p95 = 519.31 ± 422.63 ms`), and **`V3 Asyncio`** achieves the highest throughput (`267.61 req/s`) and tightest tail latency (`261.58 ± 42.51 ms`).
+
+### 9.2 E3 — Deadline Submit Spike (`run_e1_e3_local.py`, 80 concurrent `SUBMIT`s, 5 repeats)
+
+| Flush Policy | `TCP_NODELAY` | Errors | Throughput ± 95% CI (submits/s) | Mean ± 95% CI (ms) | p95 ± 95% CI (ms) | p99 ± 95% CI (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `per_save` | `True` | 0 | `119.38 ± 26.46` | `232.24 ± 69.93` | `446.29 ± 169.94` | `478.51 ± 174.82` |
+| `per_save` | `False` | 0 | `110.19 ± 26.97` | `266.77 ± 65.81` | `526.92 ± 133.71` | `546.08 ± 132.37` |
+| `group_commit` | `True` | 0 | **`273.27 ± 42.41`** | **`84.63 ± 31.77`** | **`109.39 ± 39.23`** | **`118.14 ± 44.91`** |
+| `group_commit` | `False` | 0 | `323.68 ± 160.73` | `147.70 ± 207.90` | `206.47 ± 316.99` | `210.01 ± 319.96` |
+
+Figure: `figures/e3_deadline_spike.png`. With `TCP_NODELAY=True`, **`group_commit`** increases submit throughput by **`2.29x`** (`273.27` vs `119.38 submits/s`) and cuts p95 latency by **`4.08x`** (`109.39 ms` vs `446.29 ms`) while committing every transaction before `ACK`.
+
+### 9.3 E5 — Disconnects, Kill-and-Restart & Reconnection Storm (`exp_e5_crash_recovery.py`, 30 clients × 4 saves, 5 repeats)
+
+| Flush Policy | Total Acked | Lost | Duplicates | Mid-Exam Resumes | Recovery Time ± 95% CI (ms) | Storm Duration ± 95% CI (ms) | `RESUME` p95 ± 95% CI (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `per_save` | 600 | **0** | **0** | 31 | `1264.45 ± 395.86` | `537.30 ± 307.39` | `181.30 ± 71.50` |
+| `group_commit` | 600 | **0** | **0** | 31 | `2373.76 ± 1637.00` | `539.36 ± 213.27` | `289.43 ± 269.09` |
+
+Figure: `figures/e5_crash_recovery.png`. Across 1,200 acknowledged answers and abrupt `SIGKILL`/process termination, SQLite `WAL` (`synchronous=FULL`) recovered **100% of acknowledged answers with 0 lost and 0 duplicate rows**.
+
+### 9.4 Analytical Queueing Model vs Measured Comparison (`analytical_a.py`)
+
+- **Accept Backlog Sizing:** For 2,000 logins in `60 s` ($\lambda = 33.33\text{ req/s}$) and `10 s` ($\lambda = 200.0\text{ req/s}$) with $\mu_{\text{accept}} = 500\text{ /s}$, expected backlog depth is `0.07` and `0.40`, giving `recommended_somaxconn = 128` (configured to `1024` for burst margin).
+- **$M/M/1$ Deadline Spike Model:** At $\lambda = 400\text{ submits/s}$ (2,000 in 5 s), `per_save` ($\mu \approx 150\text{ /s}$) yields $\rho = 2.67 > 1$ (**unstable queue growth**), whereas `group_commit` ($\mu \approx 1000\text{ /s}$) stays stable ($\rho = 0.40$, $W = 1.67\text{ ms}$).
+- **Little's Law ($L = \lambda W$) on Measured Runs:**
+  - `E1` (`server_async.py`, 50 clients): $\lambda = 267.61\text{ /s}, W = 119.87\text{ ms} \implies L = 32.08$ active in-flight requests.
+  - `E3` (`per_save`, `nodelay=True`): $\lambda = 119.38\text{ /s}, W = 232.24\text{ ms} \implies L = 27.72$; (`group_commit`, `nodelay=True`): $\lambda = 273.27\text{ /s}, W = 84.63\text{ ms} \implies L = 23.13$.
 
 ---
 
