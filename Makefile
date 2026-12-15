@@ -1,11 +1,12 @@
 PYTHON ?= python
 
-.PHONY: help install test e1-e3 e5 e5-ci e7 analytical verify-a e2-local e4-local e6-local e7-local e8-local analytical-b verify-b docker-up docker-verify docker-b docker-down
+.PHONY: help install test demo-ui e1-e3 e5 e5-ci e7 analytical verify-a e2-local e4-local e6-local e7-local e8-local analytical-b verify-b docker-up docker-verify docker-b docker-down
 
 help:
 	@echo "Targets:"
 	@echo "  install       Install Python dependencies"
 	@echo "  test          Run pytest suite (Member A + Member B)"
+	@echo "  demo-ui       Launch live Online-Exam Demo Dashboard (http://127.0.0.1:8080)"
 	@echo "  e1-e3         Run local E1 (V1/V2/V3) & E3 (deadline spike) benchmarks"
 	@echo "  e5            Run E5 zero-loss disconnect + crash-recovery verification"
 	@echo "  e7            Run E7 defense verification (slowloris, pre-login caps, rate limit)"
@@ -28,6 +29,9 @@ install:
 
 test:
 	$(PYTHON) -m pytest -v
+
+demo-ui:
+	$(PYTHON) demo_ui/app.py --host 127.0.0.1 --port 8080
 
 e1-e3:
 	$(PYTHON) experiments/run_e1_e3_local.py
