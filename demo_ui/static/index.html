@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CSC340 Online Exam Portal — Live TCP &amp; Durability Demo</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --mono: "Cascadia Code", "Fira Code", Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 17px; margin: 0; font-weight: 600; }
+    .brand small { color: #94a3b8; font-size: 12px; display: block; }
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-ok { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot-bad { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .timer-pill {
+      font-family: var(--mono);
+      font-size: 15px;
+      background: #1e3a8a;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    main {
+      max-width: 1420px;
+      margin: 20px auto;
+      padding: 0 18px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      flex: 1 1 150px;
+    }
+    input, select {
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-ok:hover:not(:disabled) { background: #047857; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .banner {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid;
+    }
+    .banner-danger { background: var(--danger-bg); border-color: #fecaca; color: #991b1b; }
+    .banner-ok { background: var(--ok-bg); border-color: #a7f3d0; color: #065f46; }
+    .banner-warn { background: var(--warn-bg); border-color: #fde68a; color: #92400e; }
+    .hidden { display: none !important; }
+    .q-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .q-pill {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .q-pill.saved { background: var(--ok-bg); border-color: #6ee7b7; color: #065f46; }
+    .q-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: var(--surface-alt);
+    }
+    .q-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .q-title { font-weight: 700; font-size: 14px; }
+    .q-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .q-badge.saved { background: var(--ok-bg); color: #065f46; border: 1px solid #a7f3d0; }
+    .q-badge.err { background: var(--danger-bg); color: #991b1b; border: 1px solid #fecaca; }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .opt-label.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: #1e40af;
+      font-weight: 700;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .metric-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric-box .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .metric-box .v { font-size: 16px; font-weight: 700; font-family: var(--mono); margin-top: 2px; }
+    .wire-log {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      border-radius: 10px;
+      padding: 10px 12px;
+      height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-line { display: flex; gap: 6px; align-items: baseline; border-bottom: 1px solid #1e293b; padding-bottom: 3px; }
+    .tag { font-weight: 700; min-width: 34px; }
+    .tag-TX { color: #60a5fa; }
+    .tag-RX { color: #34d399; }
+    .tag-TCP { color: #fbbf24; }
+    .tag-SYS { color: #c084fc; }
+    .tag-ERR { color: #f87171; }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--ok);
+      width: 0%;
+      transition: width 0.25s;
+    }
+    code.tok {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div>
+        <h1>CSC340 Online Examination Portal</h1>
+        <small>Real TCP Length-Prefixed Protocol &amp; Crash-Safe SQLite WAL Demo</small>
+      </div>
+    </div>
+    <div class="header-pills">
+      <span class="pill" id="srv-pill">
+        <span class="dot dot-ok" id="srv-dot"></span>
+        <span id="srv-label">Server: Checking…</span>
+      </span>
+      <span class="pill" id="tcp-pill">
+        <span class="dot dot-bad" id="tcp-dot"></span>
+        <span id="tcp-label">TCP: Disconnected</span>
+      </span>
+      <span class="pill timer-pill" id="timer-pill">Timer: --:--</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: STUDENT ONLINE EXAM -->
+    <section class="stack">
+      <div id="crash-banner" class="banner banner-danger hidden">
+        <div>
+          <strong>Server Connection Lost!</strong>
+          <span id="crash-banner-msg">Server crashed or restarted. Your previously acknowledged answers remain safe in SQLite WAL.</span>
+        </div>
+        <button class="btn-ok" id="btn-banner-resume" onclick="resumeSession()">Resume Exam</button>
+      </div>
+
+      <div id="submit-banner" class="banner banner-ok hidden">
+        <div>
+          <strong>Exam Submitted Successfully!</strong>
+          <span id="submit-banner-msg"></span>
+        </div>
+        <button class="btn-outline" onclick="resetStudent()">New Student</button>
+      </div>
+
+      <div class="card" id="login-card">
+        <h2>
+          <span>Student Exam Sign-In / Resume</span>
+          <span style="font-size:12px;color:var(--muted);font-weight:500;">Persistent TCP Client</span>
+        </h2>
+        <div class="row" style="margin-bottom:10px;">
+          <label class="field">
+            Student ID
+            <input id="inp-student" value="student-01" />
+          </label>
+          <label class="field">
+            Exam ID
+            <input id="inp-exam" value="CSC340-MIDTERM" />
+          </label>
+          <label class="field">
+            Network Profile Group
+            <select id="inp-group">
+              <option value="lab">Campus Lab (NAT)</option>
+              <option value="hostel">Hostel Broadband</option>
+              <option value="mobile">Mobile Cellular</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn-primary" id="btn-login" onclick="loginAndLoadPaper()">Login &amp; Start Exam</button>
+          <input id="inp-token" placeholder="Or paste session token to RESUME…" style="flex:1 1 220px;font-family:var(--mono);font-size:12px;" />
+          <button class="btn-outline" id="btn-resume" onclick="resumeSession()">Resume with Token</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="exam-card">
+        <h2>
+          <span>Exam Paper — <span id="hdr-student"></span> (<span id="hdr-exam"></span>)</span>
+          <span id="hdr-progress" style="font-size:12px;color:var(--ok);">0 / 10 Saved</span>
+        </h2>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          Session Token: <code class="tok" id="hdr-token"></code>
+          &nbsp;|&nbsp; Status: <strong id="hdr-status">ACTIVE</strong>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+        <div class="q-nav" id="q-nav"></div>
+        <div id="questions-container"></div>
+
+        <div class="row" style="justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div class="row">
+            <button class="btn-outline" onclick="sendHeartbeat()">Send Heartbeat</button>
+            <button class="btn-outline" onclick="resetStudent()">Switch Student</button>
+          </div>
+          <button class="btn-ok" id="btn-submit" onclick="submitExam()">Final Submit Exam</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: PROFESSOR TELEMETRY & CHAOS CONTROLS -->
+    <aside class="stack">
+      <div class="card">
+        <h2>
+          <span>Professor Demo Controls</span>
+          <span style="font-size:11px;color:var(--muted);">Server &amp; Fault Injection</span>
+        </h2>
+        <div class="row" style="margin-bottom:10px;">
+          <label class="field">
+            Concurrency Model
+            <select id="sel-script">
+              <option value="server_async.py">V3 Asyncio (server_async.py)</option>
+              <option value="server_threaded.py">V1 Threaded (server_threaded.py)</option>
+              <option value="server_pool.py">V2 Bounded Pool (server_pool.py)</option>
+            </select>
+          </label>
+          <label class="field">
+            WAL Flush Policy
+            <select id="sel-policy">
+              <option value="group_commit">group_commit (5 ms batch)</option>
+              <option value="per_save">per_save (every ACK fsync)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn-primary" onclick="applyServerConfig()">Apply / Restart</button>
+          <button class="btn-danger" id="btn-crash" onclick="crashServer()">Crash Server (SIGKILL)</button>
+          <button class="btn-ok" id="btn-restart" onclick="restartServer()">Restart Server</button>
+          <button class="btn-warn" id="btn-replay" onclick="replayLastSave()">Replay Last SAVE</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span>Live SQLite WAL &amp; Recovery Telemetry</span></h2>
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="k">Journal Mode</div><div class="v" id="m-jm">WAL</div></div>
+          <div class="metric-box"><div class="k">Active Sessions</div><div class="v" id="m-sessions">0</div></div>
+          <div class="metric-box"><div class="k">Submitted</div><div class="v" id="m-submitted">0</div></div>
+          <div class="metric-box"><div class="k">WAL Answer Rows</div><div class="v" id="m-rows">0</div></div>
+          <div class="metric-box"><div class="k">Crashes</div><div class="v" id="m-crashes">0</div></div>
+          <div class="metric-box"><div class="k">Recovery Time</div><div class="v" id="m-rec">--</div></div>
+        </div>
+
+        <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+          <label class="field" style="flex:0 1 130px;">
+            Concurrent Students
+            <select id="sel-burst-clients">
+              <option value="20">20 clients</option>
+              <option value="50" selected>50 clients</option>
+              <option value="100">100 clients</option>
+            </select>
+          </label>
+          <button class="btn-outline" id="btn-burst" onclick="runLoadBurst()" style="margin-top:16px;">Run Background Load Burst</button>
+        </div>
+        <div id="burst-status" style="font-size:12px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Live TCP Wire Protocol Feed</span>
+          <span style="font-size:11px;color:var(--muted);">4-Byte Length-Prefixed JSON</span>
+        </h2>
+        <div class="wire-log" id="wire-log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      questions: [],
+      answers: {},       // question_id -> selected option
+      savedBadges: {},   // question_id -> { text, cls }
+      remainingS: 0,
+      submitted: false,
+      lastState: null,
+    };
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      const data = await res.json();
+      if (data.state) applyServerState(data.state);
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const r = String(s % 60).padStart(2, "0");
+      return `${m}:${r}`;
+    }
+
+    function applyServerState(st) {
+      state.lastState = st;
+      const srv = st.server;
+      const cli = st.client;
+      const db = st.db;
+
+      const srvDot = document.getElementById("srv-dot");
+      const srvLbl = document.getElementById("srv-label");
+      srvDot.className = "dot " + (srv.alive ? "dot-ok" : "dot-bad");
+      srvLbl.textContent = srv.alive
+        ? `${srv.script} :${srv.port} (${srv.flush_policy})`
+        : "Server: CRASHED / OFFLINE";
+
+      const tcpDot = document.getElementById("tcp-dot");
+      const tcpLbl = document.getElementById("tcp-label");
+      tcpDot.className = "dot " + (cli.tcp_connected ? "dot-ok" : "dot-bad");
+      tcpLbl.textContent = cli.tcp_connected
+        ? `TCP Connected (seq=${cli.seq})`
+        : "TCP: Disconnected";
+
+      if (cli.token) {
+        document.getElementById("inp-token").value = cli.token;
+        document.getElementById("hdr-token").textContent = cli.token;
+        document.getElementById("hdr-student").textContent = cli.student_id || "";
+        document.getElementById("hdr-exam").textContent = cli.exam_id || "";
+        document.getElementById("hdr-status").textContent = cli.status || "ACTIVE";
+      }
+
+      if (cli.remaining_s > 0 || cli.status === "ACTIVE") {
+        state.remainingS = cli.remaining_s;
+        document.getElementById("timer-pill").textContent = "Timer: " + formatTime(state.remainingS);
+      } else if (cli.status === "SUBMITTED") {
+        document.getElementById("timer-pill").textContent = "Timer: SUBMITTED";
+      }
+
+      document.getElementById("crash-banner").classList.toggle(
+        "hidden",
+        !(!srv.alive && cli.token && !state.submitted) && !(srv.alive && cli.token && !cli.tcp_connected && !state.submitted)
+      );
+      document.getElementById("btn-banner-resume").disabled = !srv.alive;
+      document.getElementById("btn-replay").disabled = !cli.has_last_save || !srv.alive;
+
+      document.getElementById("m-jm").textContent = db.journal_mode || "WAL";
+      document.getElementById("m-sessions").textContent = db.sessions;
+      document.getElementById("m-submitted").textContent = db.submitted;
+      document.getElementById("m-rows").textContent = db.total_saved_rows;
+      document.getElementById("m-crashes").textContent = srv.crash_count;
+      document.getElementById("m-rec").textContent =
+        srv.last_recovery_ms !== null ? `${srv.last_recovery_ms} ms` : "--";
+
+      const burst = st.burst;
+      const burstEl = document.getElementById("burst-status");
+      document.getElementById("btn-burst").disabled = burst.running || !srv.alive;
+      if (burst.running) {
+        burstEl.textContent = "Running concurrent loadgen burst against exam server…";
+      } else if (burst.last_summary) {
+        const b = burst.last_summary;
+        burstEl.textContent = `Last burst: ${b.submitted_clients}/${b.clients} submitted, ${b.ok_records} OK ops, ${b.total_reconnects} reconnects in ${b.elapsed_s}s`;
+      } else if (burst.last_error) {
+        burstEl.textContent = `Burst error: ${burst.last_error}`;
+      }
+
+      renderWireLog(st.wire_log || []);
+    }
+
+    function renderWireLog(items) {
+      const el = document.getElementById("wire-log");
+      el.innerHTML = items.map(item => {
+        const cls = item.ok ? `tag-${item.direction}` : "tag-ERR";
+        const lat = item.latency_ms !== null ? ` (${item.latency_ms} ms)` : "";
+        const dup = item.duplicate ? " [DUP]" : "";
+        const err = item.error_code ? ` [${item.error_code}]` : "";
+        return `<div class="log-line">
+          <span style="color:#64748b">${item.ts}</span>
+          <span class="tag ${cls}">${item.direction}</span>
+          <span><strong>${item.msg_type}</strong> #${item.seq}: ${escapeHtml(item.summary)}${dup}${err}${lat}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function renderPaper() {
+      const nav = document.getElementById("q-nav");
+      const cont = document.getElementById("questions-container");
+      const savedCount = Object.keys(state.answers).length;
+      const total = state.questions.length || 10;
+      document.getElementById("hdr-progress").textContent = `${savedCount} / ${total} Saved`;
+      document.getElementById("progress-bar").style.width = `${Math.round((savedCount / total) * 100)}%`;
+
+      nav.innerHTML = state.questions.map(q => {
+        const isSaved = Boolean(state.answers[q.question_id]);
+        return `<a class="q-pill ${isSaved ? "saved" : ""}" href="#card-${q.question_id}">${q.question_id}</a>`;
+      }).join("");
+
+      cont.innerHTML = state.questions.map(q => {
+        const sel = state.answers[q.question_id] || "";
+        const badge = state.savedBadges[q.question_id] || { text: "Not answered", cls: "" };
+        const optsHtml = (q.options || []).map(opt => {
+          const checked = sel === opt ? "checked" : "";
+          const selCls = sel === opt ? "selected" : "";
+          const dis = state.submitted ? "disabled" : "";
+          return `<label class="opt-label ${selCls}">
+            <input type="radio" name="q_${q.question_id}" value="${opt}" ${checked} ${dis}
+              onchange="selectOption('${q.question_id}', '${opt}')" />
+            <span>Option ${opt}</span>
+          </label>`;
+        }).join("");
+        return `<div class="q-card" id="card-${q.question_id}">
+          <div class="q-head">
+            <span class="q-title">${q.question_id}. ${escapeHtml(q.prompt)}</span>
+            <span class="q-badge ${badge.cls}">${escapeHtml(badge.text)}</span>
+          </div>
+          <div class="options">${optsHtml}</div>
+        </div>`;
+      }).join("");
+    }
+
+    async function loginAndLoadPaper() {
+      try {
+        const student_id = document.getElementById("inp-student").value;
+        const exam_id = document.getElementById("inp-exam").value;
+        const group = document.getElementById("inp-group").value;
+        const loginRes = await api("/api/login", "POST", { student_id, exam_id, group });
+        if (!loginRes.response.ok) {
+          alert(`Login failed: ${loginRes.response.error_code} - ${loginRes.response.message}`);
+          return;
+        }
+        state.submitted = loginRes.response.status === "SUBMITTED";
+        await loadPaperAndSync();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function loadPaperAndSync() {
+      const paperRes = await api("/api/paper", "POST", {});
+      if (paperRes.response && paperRes.response.ok) {
+        state.questions = paperRes.response.questions || [];
+        document.getElementById("exam-card").classList.remove("hidden");
+        document.getElementById("login-card").classList.add("hidden");
+        document.getElementById("btn-submit").disabled = state.submitted;
+        renderPaper();
+      }
+    }
+
+    async function selectOption(questionId, answer) {
+      state.answers[questionId] = answer;
+      state.savedBadges[questionId] = { text: "Saving to WAL…", cls: "" };
+      renderPaper();
+      try {
+        const res = await api("/api/save", "POST", { question_id: questionId, answer });
+        const ack = res.response;
+        if (ack.ok) {
+          state.savedBadges[questionId] = {
+            text: `Saved in WAL (seq=${ack.seq}${ack.duplicate ? ", dup" : ""})`,
+            cls: "saved",
+          };
+        } else {
+          state.savedBadges[questionId] = {
+            text: `${ack.error_code}: ${ack.message}`,
+            cls: "err",
+          };
+        }
+      } catch (err) {
+        state.savedBadges[questionId] = { text: "Connection lost — Click Resume!", cls: "err" };
+      }
+      renderPaper();
+    }
+
+    async function resumeSession() {
+      try {
+        const token = document.getElementById("inp-token").value.trim();
+        const res = await api("/api/resume", "POST", { token });
+        const ack = res.response;
+        if (!ack.ok) {
+          alert(`Resume failed: ${ack.error_code} - ${ack.message}`);
+          return;
+        }
+        const savedMap = ack.saved_questions || {};
+        for (const [qid, info] of Object.entries(savedMap)) {
+          state.savedBadges[qid] = { text: `Recovered from WAL (seq=${info.seq})`, cls: "saved" };
+        }
+        state.submitted = ack.status === "SUBMITTED";
+        if (state.questions.length === 0) {
+          await loadPaperAndSync();
+        } else {
+          document.getElementById("exam-card").classList.remove("hidden");
+          document.getElementById("login-card").classList.add("hidden");
+          renderPaper();
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function replayLastSave() {
+      try {
+        const res = await api("/api/replay-last", "POST", {});
+        const ack = res.response;
+        if (ack.ok && ack.question_id) {
+          state.savedBadges[ack.question_id] = {
+            text: `Idempotent Replay ACK (seq=${ack.seq}, duplicate=${ack.duplicate})`,
+            cls: "saved",
+          };
+          renderPaper();
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function sendHeartbeat() {
+      try {
+        await api("/api/heartbeat", "POST", {});
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function submitExam() {
+      try {
+        const res = await api("/api/submit", "POST", {});
+        const ack = res.response;
+        if (ack.ok) {
+          state.submitted = true;
+          document.getElementById("btn-submit").disabled = true;
+          document.getElementById("submit-banner").classList.remove("hidden");
+          document.getElementById("submit-banner-msg").textContent =
+            `Saved questions: ${ack.saved_count}. Client closed TCP connection first (TIME_WAIT stays off server).`;
+          renderPaper();
+        } else {
+          alert(`Submit failed: ${ack.error_code} - ${ack.message}`);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function resetStudent() {
+      await api("/api/reset-demo", "POST", {});
+      state.questions = [];
+      state.answers = {};
+      state.savedBadges = {};
+      state.submitted = false;
+      document.getElementById("inp-token").value = "";
+      document.getElementById("exam-card").classList.add("hidden");
+      document.getElementById("login-card").classList.remove("hidden");
+      document.getElementById("submit-banner").classList.add("hidden");
+      document.getElementById("crash-banner").classList.add("hidden");
+      document.getElementById("timer-pill").textContent = "Timer: --:--";
+    }
+
+    async function applyServerConfig() {
+      const script = document.getElementById("sel-script").value;
+      const flush_policy = document.getElementById("sel-policy").value;
+      await api("/api/server/start", "POST", { script, flush_policy });
+    }
+
+    async function crashServer() {
+      await api("/api/server/crash", "POST", {});
+    }
+
+    async function restartServer() {
+      await api("/api/server/restart", "POST", {});
+    }
+
+    async function runLoadBurst() {
+      const clients = Number(document.getElementById("sel-burst-clients").value);
+      await api("/api/load-burst", "POST", { clients, saves: 3 });
+    }
+
+    // Countdown tick + periodic status & heartbeat sync.
+    setInterval(() => {
+      if (!state.submitted && state.lastState && state.lastState.client.status === "ACTIVE" && state.remainingS > 0) {
+        state.remainingS = Math.max(0, state.remainingS - 1);
+        document.getElementById("timer-pill").textContent = "Timer: " + formatTime(state.remainingS);
+      }
+    }, 1000);
+
+    setInterval(() => {
+      api("/api/status").catch(() => {});
+    }, 1500);
+
+    setInterval(() => {
+      const cli = state.lastState && state.lastState.client;
+      if (cli && cli.tcp_connected && cli.status === "ACTIVE" && !state.submitted) {
+        api("/api/heartbeat", "POST", {}).catch(() => {});
+      }
+    }, 15000);
+
+    api("/api/status").catch(() => {});
+  </script>
+</body>
+</html>
