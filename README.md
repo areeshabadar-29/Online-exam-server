@@ -63,3 +63,9 @@ make verify-b
 # Run inside isolated Docker Compose labnet (Linux / WSL2 with Docker)
 USE_DOCKER=1 bash run_all.sh
 ```
+
+### Live Online-Exam Demo Dashboard (Viva Demo)
+```bash
+python demo_ui/app.py --host 127.0.0.1 --port 8080
+```
+Open `http://127.0.0.1:8080` in your browser to interact with a student exam portal wired over real TCP length-prefixed frames to the Exam Server, including live SQLite WAL counters, wire protocol feed, idempotent `SAVE` replay, background load bursts, and one-click `SIGKILL` crash & `RESUME` recovery.
