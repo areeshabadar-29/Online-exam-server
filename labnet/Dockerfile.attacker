@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY protocol.py ./
+COPY protocol.py metrics.py ./
 COPY loadgen/ ./loadgen/
 COPY experiments/ ./experiments/
 COPY labnet/client_entrypoint.sh ./labnet/
