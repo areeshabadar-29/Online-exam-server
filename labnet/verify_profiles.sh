@@ -16,19 +16,17 @@ mkdir -p "$(dirname "$OUT_FILE")"
   bash "$ROOT_DIR/labnet/show_profiles.sh" all
   echo ""
 
-  # Start transient iperf3 server on exam-server container
-  docker compose -f "$COMPOSE_FILE" exec -d server iperf3 -s -1 -p 5201 || true
-  sleep 1
-
-  for svc in clients-lab clients-hostel clients-mobile; do
-    echo "=== Ping test from $svc -> 172.28.10.10 ==="
-    docker compose -f "$COMPOSE_FILE" exec -T "$svc" ping -c 10 -i 0.2 172.28.10.10
+  for pair in "clients-lab:172.28.20.2" "clients-hostel:172.28.30.2" "clients-mobile:172.28.40.2"; do
+    svc="${pair%%:*}"
+    target="${pair##*:}"
+    echo "=== Ping test from $svc -> $target (DNAT -> 172.28.10.10) ==="
+    docker compose -f "$COMPOSE_FILE" exec -T "$svc" ping -c 10 -i 0.2 "$target"
     echo ""
 
-    echo "=== iperf3 rate test from $svc -> 172.28.10.10 ==="
+    echo "=== iperf3 rate test from $svc -> $target (DNAT -> 172.28.10.10) ==="
     docker compose -f "$COMPOSE_FILE" exec -d server iperf3 -s -1 -p 5201 || true
     sleep 0.5
-    docker compose -f "$COMPOSE_FILE" exec -T "$svc" iperf3 -c 172.28.10.10 -p 5201 -t 5 || true
+    docker compose -f "$COMPOSE_FILE" exec -T "$svc" iperf3 -c "$target" -p 5201 -t 5 || true
     echo ""
   done
 } | tee "$OUT_FILE"
