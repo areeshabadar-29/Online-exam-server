@@ -49,6 +49,8 @@ services:
         hard: 65535
     sysctls:
       net.ipv4.ip_forward: "1"
+    volumes:
+      - ./router_entrypoint.sh:/labnet/router_entrypoint.sh
     networks:
       server_net:
         ipv4_address: 172.28.10.2
@@ -77,9 +79,10 @@ services:
     environment:
       CLIENT_GROUP: "lab"
       ROUTER_IP: "172.28.20.2"
-      SERVER_IP: "172.28.10.10"
+      SERVER_IP: "172.28.20.2"
       EXTRA_IPS: "${LAB_EXTRA_IPS:-172.28.20.11/24,172.28.20.12/24}"
     volumes:
+      - ../metrics.py:/app/metrics.py
       - ../data:/app/data
       - ../figures:/app/figures
       - ../SETTINGS.md:/app/SETTINGS.md
@@ -106,9 +109,10 @@ services:
     environment:
       CLIENT_GROUP: "hostel"
       ROUTER_IP: "172.28.30.2"
-      SERVER_IP: "172.28.10.10"
+      SERVER_IP: "172.28.30.2"
       EXTRA_IPS: "${HOSTEL_EXTRA_IPS:-172.28.30.11/24,172.28.30.12/24}"
     volumes:
+      - ../metrics.py:/app/metrics.py
       - ../data:/app/data
       - ../figures:/app/figures
     networks:
@@ -134,9 +138,10 @@ services:
     environment:
       CLIENT_GROUP: "mobile"
       ROUTER_IP: "172.28.40.2"
-      SERVER_IP: "172.28.10.10"
+      SERVER_IP: "172.28.40.2"
       EXTRA_IPS: "${MOBILE_EXTRA_IPS:-172.28.40.11/24,172.28.40.12/24}"
     volumes:
+      - ../metrics.py:/app/metrics.py
       - ../data:/app/data
       - ../figures:/app/figures
     networks:
@@ -163,8 +168,9 @@ services:
     environment:
       CLIENT_GROUP: "attacker"
       ROUTER_IP: "172.28.50.2"
-      SERVER_IP: "172.28.10.10"
+      SERVER_IP: "172.28.50.2"
     volumes:
+      - ../metrics.py:/app/metrics.py
       - ../data:/app/data
       - ../figures:/app/figures
     networks:
