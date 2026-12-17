@@ -15,6 +15,7 @@
   - `somaxconn=16, backlog=16, win=5.0s` (`2,000` logins, 5 Docker repeats): **`TcpExtListenOverflows = 764.8 ± 417.3`**, **`TcpExtListenDrops = 764.8 ± 417.3`**, `error_records = 188.6 ± 199.7` (single run reached `1,036` overflows, `ss -ltn Send-Q = 16`, `/proc/net/sockstat`: `tw 1078`).
   - `somaxconn=128, backlog=128, win=10.0s`: `TcpExtListenOverflows = 0`, `TcpExtListenDrops = 0`, `error_records = 10`.
   - `somaxconn=1024, backlog=1024, win=10.0s` (5 Docker repeats): **`TcpExtListenOverflows = 0.0 ± 0.0`**, **`TcpExtListenDrops = 0.0 ± 0.0`**, `error_records = 0.0 ± 0.0`, `2,000.0 ± 0.0` completed.
+  - **`somaxconn=1024, backlog=1024, win=60.0s` (`2,000` logins, 5 Docker repeats, `data/raw/docker_missing_evidence.json`):** **`2,000.0 ± 0.0`** completed, **`0.0 ± 0.0`** overflows/drops/errors, `setup_p95 = 146.15 ± 4.70 ms`, **`login_p95 = 647.40 ± 213.72 ms`** (`432.67–821.60 ms`, meeting `< 2 s`).
 - **Interpretation:** Bursts exceeding `min(backlog, somaxconn)` overflow the completed-accept queue and increment `ListenOverflows`/`ListenDrops`. Raising both to `1024` eliminates accept drops.
 
 ---
@@ -41,7 +42,9 @@
   - `per_request` bursts drove server `ss -s` to `TCP: 2567 (estab 0, closed 2565, timewait 2550)`, whereas persistent client-close kept server `timewait 0` (`TCP: 17, estab 0, closed 15, timewait 0`).
   - `data/pcaps/e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) captures client `172.28.10.2` transmitting the active `Flags [F.]` first, placing `2MSL` (`60 s`) `TIME_WAIT` on clients rather than the server.
   - Local 5-repeat `exp_e4_time_wait.py`: `persistent_client_close` (`30` handshakes, `12.4 ± 7.06` peak `TIME_WAIT`) vs `per_request_server_close` (`330` handshakes, `297.8 ± 38.77` peak `TIME_WAIT`).
-  - Linux `net.ipv4.tcp_fin_timeout = 60` controls `FIN-WAIT-2` only, not `TIME_WAIT` (RFC 9293 Section 3.5).
+  - Linux `net.ipv4.tcp_fin_timeout` controls orphaned **`FIN-WAIT-2`** only, not `TIME_WAIT` (RFC 9293 Section 3.5). Verified directly in Docker (`data/raw/docker_missing_evidence.json` -> `e4_tcp_fin_timeout_ab`, `15` simulated orphaned half-closed server sockets leaving `ACK` unread):
+    - With `SERVER_FIN_TIMEOUT=15`: `FIN-WAIT-2` dropped from **`15` (`t=2 s`) -> `0` (`t=22 s`)**, while `TIME_WAIT` remained **`1,532`** at `t=22 s` (`2,751` at `t=2 s`).
+    - With `SERVER_FIN_TIMEOUT=60`: `FIN-WAIT-2` remained **`15` (`t=2 s`) -> `15` (`t=22 s`)** still open (`TIME_WAIT` at `60` -> `30`).
 
 ---
 
@@ -62,7 +65,8 @@
   1797501048.241687 IP 172.28.10.10.9000 > 172.28.10.3.38254: Flags [.], ack 107
   1797501048.295905 IP 172.28.10.10.9000 > 172.28.10.3.38254: Flags [P.], seq 1:240, length 239 (+54 ms)
   ```
-- **Interpretation:** Enabling `TCP_NODELAY=1` removes `40–54 ms` Delayed-ACK stalls and cuts E8 p95 latency (`464.27 ± 254.20 ms` vs `564.14 ± 324.52 ms`).
+- **Controlled 5-repeat `2,000`-submit `5 s` deadline spike A/B (`docker_missing_evidence.json` -> `e3_2000_nodelay_ab_5repeat_ci`):** On single-shot `SUBMIT` requests under disk queue saturation (`group_commit`), `TCP_NODELAY=True` (`2,000.0 ± 0.0` submitted, `span = 7.241 ± 2.524 s`, `submit_p95 = 478.48 ± 423.22 ms`, `p99 = 798.04 ± 456.40 ms`) and `TCP_NODELAY=False` (`2,000.0 ± 0.0`, `span = 7.280 ± 2.626 s`, `submit_p95 = 358.80 ± 232.92 ms`, `p99 = 636.54 ± 451.49 ms`) show **overlapping 95% CIs** because single-RPC `SUBMIT` finishes after one send/ACK exchange where SQLite batch commit latency dominates over Nagle's `40 ms` Delayed ACK stall (unlike pipelined multi-RPC `E8` traffic).
+- **Interpretation:** Enabling `TCP_NODELAY=1` removes `40–54 ms` Delayed-ACK stalls in interactive multi-RPC sessions (`E8` p95 `464.27 ± 254.20 ms` vs `564.14 ± 324.52 ms`), while single-shot `E3` submits are disk-queue bound rather than Nagle-bound.
 
 ---
 
