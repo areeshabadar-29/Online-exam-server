@@ -15,18 +15,23 @@
   - `somaxconn=16, backlog=16, win=5.0s` (`2,000` logins): `ss -ltn` reported `Send-Q = 16`; `nstat -az` measured **`TcpExtListenOverflows = 1,036`** and **`TcpExtListenDrops = 1,036`** (`error_records = 56`, `/proc/net/sockstat`: `tw 1078`).
   - `somaxconn=128, backlog=128, win=10.0s`: `TcpExtListenOverflows = 0`, `TcpExtListenDrops = 0`, `error_records = 10`.
   - `somaxconn=1024, backlog=1024, win=60.0s`: **`TcpExtListenOverflows = 0`**, **`TcpExtListenDrops = 0`**, `2,000/2,000` completed with `0` errors.
-- **Interpretation:** Bursts exceeding `min(backlog, somaxconn)` fill the completed-accept queue and increment `ListenOverflows`/`ListenDrops`. Setting both to `1024` eliminates accept drops.
+- **Interpretation:** Bursts exceeding `min(backlog, somaxconn)` overflow the completed-accept queue and increment `ListenOverflows`/`ListenDrops`. Raising both to `1024` eliminates accept drops.
 
 ---
 
 ## Item 2: SYN Queue & SYN Retransmission (`E2`, `data/pcaps/e2_syn_retrans.pcap`)
 
-- **Observed `.pcap` trace (`data/pcaps/e2_syn_retrans.pcap`, `28,824` bytes, `320` tcpdump lines, `20` multi-retry socket chains in `data/raw/docker_re_eval.json`):**
+- **Verified Kernel Sysctls (`data/raw/docker_re_eval.json` -> `syn_sysctls`):**
+  `net.ipv4.tcp_syn_linear_timeouts = 4`, `net.ipv4.tcp_syn_retries = 6`, `net.ipv4.tcp_synack_retries = 5`, `net.ipv4.tcp_rto_min_us = 200000`.
+- **Observed `.pcap` trace (`data/pcaps/e2_syn_retrans.pcap`, `28,824` bytes, `320` tcpdump lines, `20` multi-retry chains):**
   ```text
   src_port 45512 -> 172.28.10.10:9000 Flags [S] (SYN-ACKs dropped for 8.5s on router)
-    t = 0.000s, +1.014s, +2.038s (+1.024s), +3.062s (+1.024s), +4.086s (+1.024s), +5.112s (+1.026s), +7.127s (+2.015s)
+    t = 0.000s (SYN #1)
+      +1.014s (retry #1) -> +1.024s (retry #2) -> +1.024s (retry #3)
+      -> +1.024s (retry #4) -> +1.026s (retry #5, cumulative 5.112s)
+      -> +2.015s (retry #6, cumulative 7.127s)
   ```
-- **Interpretation:** Dropping returning `SYN-ACK`s forces Linux client `SYN` retransmissions across a **`7.127 s`** span (`1.0 s` initial RTO steps doubling to `+2.015 s`), showing why early `SYN` loss inflates tail handshake latency (`mobile` analytical `p99 = 1,120.0 ms`).
+- **Interpretation:** Unlike older Linux/RFC 6298 pure doubling (`1, 3, 7 s`), Linux `6.18.58.1` defaults to `tcp_syn_linear_timeouts = 4`, emitting linear `~1.02 s` retries up to `5.112 s` before beginning exponential doubling (`+2.015 s` -> `7.127 s` cumulative).
 
 ---
 
@@ -34,9 +39,9 @@
 
 - **Observed Linux `ss -s` & FIN direction (`data/raw/docker_captures_detail.json`):**
   - `per_request` bursts drove server `ss -s` to `TCP: 2567 (estab 0, closed 2565, timewait 2550)`, whereas persistent client-close kept server `timewait 0` (`TCP: 17, estab 0, closed 15, timewait 0`).
-  - `data/pcaps/e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) captures client `172.28.10.2` transmitting the active `Flags [F.]` first, keeping `2MSL` (`60 s`) `TIME_WAIT` on clients rather than the server.
+  - `data/pcaps/e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) captures client `172.28.10.2` transmitting the active `Flags [F.]` first, placing `2MSL` (`60 s`) `TIME_WAIT` on clients rather than the server.
   - Local 5-repeat `exp_e4_time_wait.py`: `persistent_client_close` (`30` handshakes, `12.4 ± 7.06` peak `TIME_WAIT`) vs `per_request_server_close` (`330` handshakes, `297.8 ± 38.77` peak `TIME_WAIT`).
-  - Linux `net.ipv4.tcp_fin_timeout = 60` applies only to `FIN-WAIT-2`, not `TIME_WAIT` (RFC 9293 Section 3.5).
+  - Linux `net.ipv4.tcp_fin_timeout = 60` controls `FIN-WAIT-2` only, not `TIME_WAIT` (RFC 9293 Section 3.5).
 
 ---
 
@@ -44,7 +49,7 @@
 
 - **Observed Linux `ss -o` output (`data/raw/docker_captures_detail.json`):**
   `tcp 0 0 172.28.10.10:9000 172.28.10.4:54842 timer:(keepalive,57sec,0)`
-- **Interpretation:** Application `HEARTBEAT` (`15 s`, `read_timeout = 45.0 s`, verified by silent-drop test at `1.503 s` for `1.5 s` timeout) reclaims dead peers `2.4x` faster than tuned `SO_KEEPALIVE` (`60 + 10 x 5 = 110 s`) and `175x` faster than Linux's 2-hour default (`7,875 s`).
+- **Interpretation:** Application `HEARTBEAT` (`15 s`, `read_timeout = 45.0 s`, verified via silent-drop test at `1.503 s` for `1.5 s` timeout) reclaims half-open peers `2.4x` faster than tuned `SO_KEEPALIVE` (`60 + 10 x 5 = 110 s`) and `175x` faster than Linux's 2-hour default (`7,875 s`).
 
 ---
 
@@ -57,14 +62,14 @@
   1797501048.241687 IP 172.28.10.10.9000 > 172.28.10.3.38254: Flags [.], ack 107
   1797501048.295905 IP 172.28.10.10.9000 > 172.28.10.3.38254: Flags [P.], seq 1:240, length 239 (+54 ms)
   ```
-- **Interpretation:** Disabling Nagle via `TCP_NODELAY=1` removes `40-54 ms` Delayed-ACK stalls and cuts E8 p95 latency (`464.27 ± 254.20 ms` vs `564.14 ± 324.52 ms`).
+- **Interpretation:** Enabling `TCP_NODELAY=1` removes `40–54 ms` Delayed-ACK stalls and cuts E8 p95 latency (`464.27 ± 254.20 ms` vs `564.14 ± 324.52 ms`).
 
 ---
 
 ## Item 6: Socket Buffers & Flow Control (`E8`, `ss -tm`)
 
 - **Observed `ss -tm` (`data/raw/docker_captures_detail.json`):** `skmem:(r0,rb131072,t0,tb87040,f2980,w1116,o0,bl0,d1)`.
-- **Observed E8 buffer sweep (`exp_e8_tcp_tuning.py`):** Oversized `256 KiB` buffers reduced goodput (`92.43 ± 13.40` vs `123.02 ± 13.07 req/s`) and inflated `GET_PAPER` latency (`181.28 ± 47.61 ms` vs `99.84 ± 57.77 ms`); default autotuning / `16 KiB` limits fit short exam JSON frames cleanly.
+- **Observed E8 buffer sweep (`exp_e8_tcp_tuning.py`):** Oversized `256 KiB` socket buffers degraded goodput (`92.43 ± 13.40` vs `123.02 ± 13.07 req/s`) and raised `GET_PAPER` latency (`181.28 ± 47.61 ms` vs `99.84 ± 57.77 ms`). Default Linux autotuning or `16 KiB` limits fit short exam frames cleanly.
 
 ---
 
@@ -72,15 +77,17 @@
 
 - **Captured `clients-mobile` `ss -tin` (`2 Mbps, 60±20 ms, 2%` loss, `data/pcaps/e6_mobile_loss.pcap` `300,106` bytes):**
   `cubic wscale:10,10 rto:408 rtt:141.418/46.74 ato:40 mss:1448 cwnd:7 ssthresh:7 bytes_sent:1904 bytes_retrans:243 bytes_acked:1661 retrans:0/1 minrtt:121`
-- **Available Kernel Algorithms (`reno` vs `cubic` in Docker `docker_re_eval.json`):**
-  `sysctl net.ipv4.tcp_available_congestion_control = reno cubic` (`tcp_bbr` kernel module is absent in WSL2 kernel `6.18.58.1`). Testing `clients-mobile` (`30` clients, `6` saves) gave comparable steady performance on short RPCs: `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) vs `reno` (`mean = 173.82 ms, p95 = 429.71 ms`).
+- **Available Kernel Algorithms (`reno` vs `cubic` in `docker_re_eval.json`):**
+  `sysctl net.ipv4.tcp_available_congestion_control = reno cubic` (`tcp_bbr` module is unavailable in WSL2 kernel `6.18.58.1`). Testing `clients-mobile` (`30` clients, `6` saves each) yielded nearly identical performance: `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) vs `reno` (`mean = 173.82 ms, p95 = 429.71 ms`).
 - **Comparable-path fairness (`exp_e6_heterogeneous.py`):** Within each homogeneous path (`jains_within_group`), fairness exceeds `0.99`, and per-client fairness is `0.9981 ± 0.0004`.
 
 ---
 
-## Item 8: Connection Reuse vs Per-Request TCP (`E4`) & SYN Cookies (`E7`)
+## Item 8: Connection Reuse (`E4`) & Kernel Counters for SYN Cookies (`E7`)
 
-- **Connection reuse (`exp_e4_time_wait.py`):** Persistent connections cut TCP handshakes **`11x`** (`30` vs `330`) and kept Docker server `timewait = 0` (`vs 2,550`).
-- **SYN-cookie A/B proof (`data/raw/docker_re_eval.json`, `data/pcaps/e7_syn_flood.pcap`):** Under `hping3 -S --flood` with router `RST` drop and `somaxconn=16, tcp_max_syn_backlog=16`:
-  - `net.ipv4.tcp_syncookies = 0`: `TcpExtSyncookiesSent = 0`, **`TcpExtTCPReqQFullDrop = 169,583`**, **`TcpExtListenDrops = 169,583`**.
-  - `net.ipv4.tcp_syncookies = 1`: **`TcpExtSyncookiesSent = 81,866`**, **`TcpExtSyncookiesRecv = 52`**, **`TcpExtTCPReqQFullDrop = 0`**, **`TcpExtListenDrops = 0`**, sustaining `49/50` NAT-ed `clients-lab` completions.
+- **Connection reuse (`exp_e4_time_wait.py`):** Persistent connections cut handshakes **`11x`** (`30` vs `330`) and kept Docker server `timewait = 0` (`vs 2,550`).
+- **SYN-cookie A/B proof (`data/raw/docker_re_eval.json`, `data/pcaps/e7_syn_flood.pcap`):** Under `hping3 -S --flood` with router `RST` drop, `somaxconn=16`, and `tcp_max_syn_backlog=16` (`SYN_RECV = 18`):
+  - **Without client retries (`max_retries=0`, `disconnect_prob=0.0`, `2.0 s` connect timeout):**
+    - `tcp_syncookies = 0`: **`0 / 50` legit clients** (`p95 = 2,002.14 ms`), `TcpExtSyncookiesSent = 0`, **`TcpExtTCPReqQFullDrop = 136,078`**, **`TcpExtListenDrops = 136,078`**.
+    - `tcp_syncookies = 1`: **`50 / 50` legit clients (`p95 = 108.8 ms`, `0` errors)**, **`TcpExtSyncookiesSent = 39,317`**, **`TcpExtSyncookiesRecv = 50`**, **`TcpExtTCPReqQFullDrop = 0`**, **`TcpExtListenDrops = 0`**.
+  - **With default `full_exam` retries (`max_retries=5`, `disconnect_prob=0.05`):** Both `cookies=0` (`169,583` drops) and `cookies=1` (`81,866` cookies sent, `0` drops) finished `49 / 50` because 5-attempt client backoff recovered from SYN drops while `5%` random disconnects accounted for the 1 unfinished client.
