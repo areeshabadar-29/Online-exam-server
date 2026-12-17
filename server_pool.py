@@ -126,7 +126,11 @@ class BoundedPoolExamServer:
     ) -> None:
         self.core.metrics.on_rejected_busy()
         try:
-            conn.settimeout(1.0)
+            try:
+                conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            except OSError:
+                pass
+            conn.settimeout(0.25)
             write_frame(
                 conn, make_error(ERR_BUSY, reason, retry_after_ms=retry_ms)
             )
