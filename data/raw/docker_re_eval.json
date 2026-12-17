@@ -260,40 +260,6 @@
       "error_breakdown": {}
     }
   ],
-  "e7_syn_cookies": [
-    {
-      "tcp_syncookies": 0,
-      "somaxconn": 16,
-      "tcp_max_syn_backlog": 16,
-      "legit_submitted": 49,
-      "legit_total": 50,
-      "legit_errors": 5,
-      "nstat_deltas": {
-        "TcpExtSyncookiesSent": 86472,
-        "TcpExtSyncookiesRecv": 53,
-        "TcpExtListenOverflows": 0,
-        "TcpExtListenDrops": 0,
-        "TcpExtTCPReqQFullDrop": 0
-      },
-      "ss_during": "Total: 6\nTCP:   17 (estab 0, closed 15, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV:18"
-    },
-    {
-      "tcp_syncookies": 1,
-      "somaxconn": 16,
-      "tcp_max_syn_backlog": 16,
-      "legit_submitted": 49,
-      "legit_total": 50,
-      "legit_errors": 5,
-      "nstat_deltas": {
-        "TcpExtSyncookiesSent": 81298,
-        "TcpExtSyncookiesRecv": 53,
-        "TcpExtListenOverflows": 0,
-        "TcpExtListenDrops": 0,
-        "TcpExtTCPReqQFullDrop": 0
-      },
-      "ss_during": "Total: 6\nTCP:   17 (estab 0, closed 15, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV:18"
-    }
-  ],
   "e2_syn_retrans": {
     "pcap_lines": 91,
     "multi_retry_chains_sample": []
@@ -553,5 +519,69 @@
         "ss_syn": "SYN_RECV:18"
       }
     ]
+  },
+  "syn_sysctls": {
+    "server": "net.ipv4.tcp_syn_retries = 6\nnet.ipv4.tcp_synack_retries = 5\nnet.ipv4.tcp_syn_linear_timeouts = 4\nnet.ipv4.tcp_rto_min_us = 200000\nnet.core.somaxconn = 1024\nnet.ipv4.tcp_max_syn_backlog = 512",
+    "clients_lab": "net.ipv4.tcp_syn_retries = 6\nnet.ipv4.tcp_synack_retries = 5\nnet.ipv4.tcp_syn_linear_timeouts = 4\nnet.ipv4.tcp_rto_min_us = 200000\nnet.core.somaxconn = 4096\nnet.ipv4.tcp_max_syn_backlog = 512"
+  },
+  "e7_syncookies_no_retry_ab": [
+    {
+      "tcp_syncookies": 0,
+      "actual_sysctl": [
+        "0",
+        "16"
+      ],
+      "legit": {
+        "ok": 0,
+        "total": 50,
+        "p95_ms": 2002.14,
+        "mean_ms": 2000.81,
+        "errs": {
+          "RuntimeError": 50
+        }
+      },
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 0,
+        "TcpExtSyncookiesRecv": 0,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 136078,
+        "TcpExtTCPReqQFullDrop": 136078
+      },
+      "ss_syn": "SYN_RECV:18"
+    },
+    {
+      "tcp_syncookies": 1,
+      "actual_sysctl": [
+        "1",
+        "16"
+      ],
+      "legit": {
+        "ok": 50,
+        "total": 50,
+        "p95_ms": 108.8,
+        "mean_ms": 92.36,
+        "errs": {}
+      },
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 39317,
+        "TcpExtSyncookiesRecv": 50,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 0,
+        "TcpExtTCPReqQFullDrop": 0
+      },
+      "ss_syn": "SYN_RECV:18"
+    }
+  ],
+  "e1_2000_measured_bandwidth": {
+    "clients": 2000,
+    "completed_clients": 2000,
+    "ok_records": 18622,
+    "error_records": 0,
+    "elapsed_s": 19.72,
+    "rx_bytes": 10939460,
+    "tx_bytes": 7870725,
+    "rx_mbps": 4.438,
+    "tx_mbps": 3.193,
+    "total_mbps": 7.631
   }
 }
