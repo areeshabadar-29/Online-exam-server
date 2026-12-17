@@ -91,6 +91,8 @@ def summarize_csv(csv_path: Path) -> dict[str, Any]:
     connect_lats: list[float] = []
     group_lats: dict[str, list[float]] = defaultdict(list)
     client_ok: dict[str, int] = defaultdict(int)
+    client_group_map: dict[str, str] = {}
+    group_clients: dict[str, set[str]] = defaultdict(set)
     group_ok: dict[str, int] = defaultdict(int)
     timestamps: list[float] = []
     ok_app = 0
@@ -117,6 +119,8 @@ def summarize_csv(csv_path: Path) -> dict[str, Any]:
             continue
 
         app_lats.append(lat)
+        client_group_map[cid] = grp
+        group_clients[grp].add(cid)
         if is_ok:
             ok_app += 1
             group_lats[grp].append(lat)
@@ -132,16 +136,27 @@ def summarize_csv(csv_path: Path) -> dict[str, Any]:
 
     per_group: dict[str, dict[str, float]] = {}
     group_goodputs: list[float] = []
+    per_student_group_goodputs: list[float] = []
+    jains_within_group: dict[str, float] = {}
     for grp, lats in sorted(group_lats.items()):
         grp_gp = group_ok[grp] / duration_s
+        n_grp_clients = max(1, len(group_clients.get(grp, set())))
         group_goodputs.append(grp_gp)
+        per_student_group_goodputs.append(grp_gp / n_grp_clients)
+        within_vals = [
+            client_ok[c] / duration_s for c in group_clients.get(grp, set()) if client_ok.get(c, 0) > 0
+        ]
+        jains_within_group[grp] = round(jains_fairness_index(within_vals), 5)
         per_group[grp] = {
             "count": float(len(lats)),
+            "clients": float(n_grp_clients),
             "mean_ms": round(sum(lats) / len(lats), 3) if lats else 0.0,
             "p50_ms": round(percentile(lats, 50), 3),
             "p95_ms": round(percentile(lats, 95), 3),
             "p99_ms": round(percentile(lats, 99), 3),
             "goodput_rps": round(grp_gp, 3),
+            "per_client_goodput_rps": round(grp_gp / n_grp_clients, 3),
+            "jains_fairness": jains_within_group[grp],
         }
 
     client_goodputs = [cnt / duration_s for cnt in client_ok.values()]
@@ -163,6 +178,8 @@ def summarize_csv(csv_path: Path) -> dict[str, Any]:
         "setup_p99_ms": round(percentile(connect_lats, 99), 3),
         "jains_clients": round(jains_fairness_index(client_goodputs), 5),
         "jains_groups": round(jains_fairness_index(group_goodputs), 5),
+        "jains_per_student_across_groups": round(jains_fairness_index(per_student_group_goodputs), 5),
+        "jains_within_group": jains_within_group,
         "per_group": per_group,
     }
 
