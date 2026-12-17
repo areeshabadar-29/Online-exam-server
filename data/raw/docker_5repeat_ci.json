@@ -1,0 +1,1052 @@
+{
+  "e1_2000_5repeat_ci": [
+    {
+      "model": "V1 Threaded",
+      "script": "server_threaded.py",
+      "runs": [
+        {
+          "repeat": 1,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 755.8,
+          "peak_estab_sockets": 1995,
+          "peak_rss_mb": 363.32,
+          "peak_fds": 4837,
+          "peak_threads": 1497
+        },
+        {
+          "repeat": 2,
+          "completed_clients": 2000,
+          "ok_records": 10003,
+          "error_records": 3,
+          "error_breakdown": {
+            "TimeoutError": 3
+          },
+          "throughput_rps": 507.43,
+          "peak_estab_sockets": 1913,
+          "peak_rss_mb": 357.07,
+          "peak_fds": 4577,
+          "peak_threads": 1073
+        },
+        {
+          "repeat": 3,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 656.45,
+          "peak_estab_sockets": 1953,
+          "peak_rss_mb": 392.71,
+          "peak_fds": 5555,
+          "peak_threads": 1822
+        },
+        {
+          "repeat": 4,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 640.16,
+          "peak_estab_sockets": 1972,
+          "peak_rss_mb": 384.52,
+          "peak_fds": 5321,
+          "peak_threads": 1490
+        },
+        {
+          "repeat": 5,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 669.2,
+          "peak_estab_sockets": 1984,
+          "peak_rss_mb": 377.31,
+          "peak_fds": 4972,
+          "peak_threads": 1346
+        }
+      ],
+      "summary": {
+        "completed_clients": {
+          "n": 5,
+          "mean": 2000.0,
+          "ci95": 0.0,
+          "min": 2000,
+          "max": 2000
+        },
+        "throughput_rps": {
+          "n": 5,
+          "mean": 645.808,
+          "ci95": 110.952,
+          "min": 507.43,
+          "max": 755.8
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 0.6,
+          "ci95": 1.666,
+          "min": 0,
+          "max": 3
+        },
+        "peak_estab_sockets": {
+          "n": 5,
+          "mean": 1963.4,
+          "ci95": 39.971,
+          "min": 1913,
+          "max": 1995
+        },
+        "peak_rss_mb": {
+          "n": 5,
+          "mean": 374.986,
+          "ci95": 18.286,
+          "min": 357.07,
+          "max": 392.71
+        },
+        "peak_fds": {
+          "n": 5,
+          "mean": 5052.4,
+          "ci95": 482.343,
+          "min": 4577,
+          "max": 5555
+        },
+        "peak_threads": {
+          "n": 5,
+          "mean": 1445.6,
+          "ci95": 337.222,
+          "min": 1073,
+          "max": 1822
+        }
+      }
+    },
+    {
+      "model": "V2 Pool (64)",
+      "script": "server_pool.py",
+      "runs": [
+        {
+          "repeat": 1,
+          "completed_clients": 1171,
+          "ok_records": 12191,
+          "error_records": 6336,
+          "error_breakdown": {
+            "TimeoutError": 6336
+          },
+          "throughput_rps": 211.76,
+          "peak_estab_sockets": 1928,
+          "peak_rss_mb": 42.72,
+          "peak_fds": 2064,
+          "peak_threads": 67
+        },
+        {
+          "repeat": 2,
+          "completed_clients": 1217,
+          "ok_records": 12461,
+          "error_records": 6376,
+          "error_breakdown": {
+            "TimeoutError": 6273,
+            "BUSY": 103
+          },
+          "throughput_rps": 210.9,
+          "peak_estab_sockets": 2086,
+          "peak_rss_mb": 42.81,
+          "peak_fds": 2248,
+          "peak_threads": 67
+        },
+        {
+          "repeat": 3,
+          "completed_clients": 1147,
+          "ok_records": 12178,
+          "error_records": 6443,
+          "error_breakdown": {
+            "TimeoutError": 6256,
+            "BUSY": 186,
+            "ConnectionResetError": 1
+          },
+          "throughput_rps": 207.09,
+          "peak_estab_sockets": 2102,
+          "peak_rss_mb": 43.18,
+          "peak_fds": 2236,
+          "peak_threads": 67
+        },
+        {
+          "repeat": 4,
+          "completed_clients": 1204,
+          "ok_records": 12314,
+          "error_records": 6294,
+          "error_breakdown": {
+            "TimeoutError": 6294
+          },
+          "throughput_rps": 211.16,
+          "peak_estab_sockets": 1934,
+          "peak_rss_mb": 43.1,
+          "peak_fds": 2062,
+          "peak_threads": 67
+        },
+        {
+          "repeat": 5,
+          "completed_clients": 1266,
+          "ok_records": 12354,
+          "error_records": 6024,
+          "error_breakdown": {
+            "TimeoutError": 6024
+          },
+          "throughput_rps": 214.72,
+          "peak_estab_sockets": 2013,
+          "peak_rss_mb": 42.95,
+          "peak_fds": 2134,
+          "peak_threads": 67
+        }
+      ],
+      "summary": {
+        "completed_clients": {
+          "n": 5,
+          "mean": 1201.0,
+          "ci95": 56.581,
+          "min": 1147,
+          "max": 1266
+        },
+        "throughput_rps": {
+          "n": 5,
+          "mean": 211.126,
+          "ci95": 3.381,
+          "min": 207.09,
+          "max": 214.72
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 6294.6,
+          "ci95": 199.815,
+          "min": 6024,
+          "max": 6443
+        },
+        "peak_estab_sockets": {
+          "n": 5,
+          "mean": 2012.6,
+          "ci95": 101.474,
+          "min": 1928,
+          "max": 2102
+        },
+        "peak_rss_mb": {
+          "n": 5,
+          "mean": 42.952,
+          "ci95": 0.239,
+          "min": 42.72,
+          "max": 43.18
+        },
+        "peak_fds": {
+          "n": 5,
+          "mean": 2148.8,
+          "ci95": 111.73,
+          "min": 2062,
+          "max": 2248
+        },
+        "peak_threads": {
+          "n": 5,
+          "mean": 67.0,
+          "ci95": 0.0,
+          "min": 67,
+          "max": 67
+        }
+      }
+    },
+    {
+      "model": "V2 Pool (256)",
+      "script": "server_pool.py",
+      "runs": [
+        {
+          "repeat": 1,
+          "completed_clients": 2000,
+          "ok_records": 10719,
+          "error_records": 719,
+          "error_breakdown": {
+            "TimeoutError": 719
+          },
+          "throughput_rps": 424.27,
+          "peak_estab_sockets": 1738,
+          "peak_rss_mb": 81.52,
+          "peak_fds": 2258,
+          "peak_threads": 259
+        },
+        {
+          "repeat": 2,
+          "completed_clients": 2000,
+          "ok_records": 10708,
+          "error_records": 708,
+          "error_breakdown": {
+            "TimeoutError": 708
+          },
+          "throughput_rps": 444.51,
+          "peak_estab_sockets": 1762,
+          "peak_rss_mb": 81.36,
+          "peak_fds": 2282,
+          "peak_threads": 259
+        },
+        {
+          "repeat": 3,
+          "completed_clients": 2000,
+          "ok_records": 10663,
+          "error_records": 663,
+          "error_breakdown": {
+            "TimeoutError": 663
+          },
+          "throughput_rps": 461.55,
+          "peak_estab_sockets": 1816,
+          "peak_rss_mb": 81.36,
+          "peak_fds": 2340,
+          "peak_threads": 259
+        },
+        {
+          "repeat": 4,
+          "completed_clients": 2000,
+          "ok_records": 10841,
+          "error_records": 841,
+          "error_breakdown": {
+            "TimeoutError": 841
+          },
+          "throughput_rps": 430.57,
+          "peak_estab_sockets": 1843,
+          "peak_rss_mb": 81.39,
+          "peak_fds": 2380,
+          "peak_threads": 259
+        },
+        {
+          "repeat": 5,
+          "completed_clients": 2000,
+          "ok_records": 10880,
+          "error_records": 880,
+          "error_breakdown": {
+            "TimeoutError": 880
+          },
+          "throughput_rps": 445.49,
+          "peak_estab_sockets": 1839,
+          "peak_rss_mb": 81.61,
+          "peak_fds": 2359,
+          "peak_threads": 259
+        }
+      ],
+      "summary": {
+        "completed_clients": {
+          "n": 5,
+          "mean": 2000.0,
+          "ci95": 0.0,
+          "min": 2000,
+          "max": 2000
+        },
+        "throughput_rps": {
+          "n": 5,
+          "mean": 441.278,
+          "ci95": 18.026,
+          "min": 424.27,
+          "max": 461.55
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 762.2,
+          "ci95": 115.7,
+          "min": 663,
+          "max": 880
+        },
+        "peak_estab_sockets": {
+          "n": 5,
+          "mean": 1799.6,
+          "ci95": 58.613,
+          "min": 1738,
+          "max": 1843
+        },
+        "peak_rss_mb": {
+          "n": 5,
+          "mean": 81.448,
+          "ci95": 0.139,
+          "min": 81.36,
+          "max": 81.61
+        },
+        "peak_fds": {
+          "n": 5,
+          "mean": 2323.8,
+          "ci95": 64.33,
+          "min": 2258,
+          "max": 2380
+        },
+        "peak_threads": {
+          "n": 5,
+          "mean": 259.0,
+          "ci95": 0.0,
+          "min": 259,
+          "max": 259
+        }
+      }
+    },
+    {
+      "model": "V3 Asyncio",
+      "script": "server_async.py",
+      "runs": [
+        {
+          "repeat": 1,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 521.06,
+          "peak_estab_sockets": 2000,
+          "peak_rss_mb": 68.98,
+          "peak_fds": 2139,
+          "peak_threads": 66
+        },
+        {
+          "repeat": 2,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 787.76,
+          "peak_estab_sockets": 2000,
+          "peak_rss_mb": 68.59,
+          "peak_fds": 2139,
+          "peak_threads": 66
+        },
+        {
+          "repeat": 3,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 925.75,
+          "peak_estab_sockets": 2000,
+          "peak_rss_mb": 68.82,
+          "peak_fds": 2139,
+          "peak_threads": 66
+        },
+        {
+          "repeat": 4,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 847.22,
+          "peak_estab_sockets": 1999,
+          "peak_rss_mb": 68.67,
+          "peak_fds": 2138,
+          "peak_threads": 66
+        },
+        {
+          "repeat": 5,
+          "completed_clients": 2000,
+          "ok_records": 10000,
+          "error_records": 0,
+          "error_breakdown": {},
+          "throughput_rps": 760.6,
+          "peak_estab_sockets": 1968,
+          "peak_rss_mb": 67.16,
+          "peak_fds": 2105,
+          "peak_threads": 66
+        }
+      ],
+      "summary": {
+        "completed_clients": {
+          "n": 5,
+          "mean": 2000.0,
+          "ci95": 0.0,
+          "min": 2000,
+          "max": 2000
+        },
+        "throughput_rps": {
+          "n": 5,
+          "mean": 768.478,
+          "ci95": 188.905,
+          "min": 521.06,
+          "max": 925.75
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "peak_estab_sockets": {
+          "n": 5,
+          "mean": 1993.4,
+          "ci95": 17.639,
+          "min": 1968,
+          "max": 2000
+        },
+        "peak_rss_mb": {
+          "n": 5,
+          "mean": 68.444,
+          "ci95": 0.91,
+          "min": 67.16,
+          "max": 68.98
+        },
+        "peak_fds": {
+          "n": 5,
+          "mean": 2132.0,
+          "ci95": 18.749,
+          "min": 2105,
+          "max": 2139
+        },
+        "peak_threads": {
+          "n": 5,
+          "mean": 66.0,
+          "ci95": 0.0,
+          "min": 66,
+          "max": 66
+        }
+      }
+    }
+  ],
+  "e3_2000_5repeat_ci": [
+    {
+      "config": "group_commit_batch512",
+      "flush_policy": "group_commit",
+      "runs": [
+        {
+          "repeat": 1,
+          "submitted_clients": 2000,
+          "server_submit_span_s": 5.058,
+          "client_spike_s": 5.275,
+          "submit_rps": 395.41,
+          "submit_p95_ms": 94.16,
+          "error_records": 0,
+          "error_breakdown": {}
+        },
+        {
+          "repeat": 2,
+          "submitted_clients": 2000,
+          "server_submit_span_s": 5.514,
+          "client_spike_s": 5.579,
+          "submit_rps": 362.71,
+          "submit_p95_ms": 43.69,
+          "error_records": 0,
+          "error_breakdown": {}
+        },
+        {
+          "repeat": 3,
+          "submitted_clients": 2000,
+          "server_submit_span_s": 4.946,
+          "client_spike_s": 5.839,
+          "submit_rps": 404.37,
+          "submit_p95_ms": 38.45,
+          "error_records": 0,
+          "error_breakdown": {}
+        },
+        {
+          "repeat": 4,
+          "submitted_clients": 2000,
+          "server_submit_span_s": 4.967,
+          "client_spike_s": 5.154,
+          "submit_rps": 402.66,
+          "submit_p95_ms": 37.77,
+          "error_records": 0,
+          "error_breakdown": {}
+        },
+        {
+          "repeat": 5,
+          "submitted_clients": 2000,
+          "server_submit_span_s": 5.779,
+          "client_spike_s": 5.218,
+          "submit_rps": 346.08,
+          "submit_p95_ms": 69.98,
+          "error_records": 0,
+          "error_breakdown": {}
+        }
+      ],
+      "summary": {
+        "submitted_clients": {
+          "n": 5,
+          "mean": 2000.0,
+          "ci95": 0.0,
+          "min": 2000,
+          "max": 2000
+        },
+        "server_submit_span_s": {
+          "n": 5,
+          "mean": 5.253,
+          "ci95": 0.464,
+          "min": 4.946,
+          "max": 5.779
+        },
+        "client_spike_s": {
+          "n": 5,
+          "mean": 5.413,
+          "ci95": 0.358,
+          "min": 5.154,
+          "max": 5.839
+        },
+        "submit_rps": {
+          "n": 5,
+          "mean": 382.246,
+          "ci95": 32.67,
+          "min": 346.08,
+          "max": 404.37
+        },
+        "submit_p95_ms": {
+          "n": 5,
+          "mean": 56.81,
+          "ci95": 30.668,
+          "min": 37.77,
+          "max": 94.16
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "config": "per_save_bounded_q24",
+      "flush_policy": "per_save",
+      "runs": [
+        {
+          "repeat": 1,
+          "submitted_clients": 547,
+          "server_submit_span_s": 6.259,
+          "client_spike_s": 7.294,
+          "submit_rps": 87.39,
+          "submit_p95_ms": 304.36,
+          "error_records": 9369,
+          "error_breakdown": {
+            "BUSY": 9369
+          }
+        },
+        {
+          "repeat": 2,
+          "submitted_clients": 519,
+          "server_submit_span_s": 6.466,
+          "client_spike_s": 7.686,
+          "submit_rps": 80.27,
+          "submit_p95_ms": 462.58,
+          "error_records": 9407,
+          "error_breakdown": {
+            "BUSY": 9407
+          }
+        },
+        {
+          "repeat": 3,
+          "submitted_clients": 509,
+          "server_submit_span_s": 6.817,
+          "client_spike_s": 8.352,
+          "submit_rps": 74.67,
+          "submit_p95_ms": 512.96,
+          "error_records": 9724,
+          "error_breakdown": {
+            "BUSY": 9723,
+            "UnexpectedEOFError": 1
+          }
+        },
+        {
+          "repeat": 4,
+          "submitted_clients": 514,
+          "server_submit_span_s": 6.261,
+          "client_spike_s": 8.41,
+          "submit_rps": 82.1,
+          "submit_p95_ms": 455.23,
+          "error_records": 9633,
+          "error_breakdown": {
+            "BUSY": 9633
+          }
+        },
+        {
+          "repeat": 5,
+          "submitted_clients": 573,
+          "server_submit_span_s": 5.805,
+          "client_spike_s": 6.97,
+          "submit_rps": 98.71,
+          "submit_p95_ms": 278.79,
+          "error_records": 9355,
+          "error_breakdown": {
+            "BUSY": 9355
+          }
+        }
+      ],
+      "summary": {
+        "submitted_clients": {
+          "n": 5,
+          "mean": 532.4,
+          "ci95": 33.589,
+          "min": 509,
+          "max": 573
+        },
+        "server_submit_span_s": {
+          "n": 5,
+          "mean": 6.322,
+          "ci95": 0.457,
+          "min": 5.805,
+          "max": 6.817
+        },
+        "client_spike_s": {
+          "n": 5,
+          "mean": 7.742,
+          "ci95": 0.79,
+          "min": 6.97,
+          "max": 8.41
+        },
+        "submit_rps": {
+          "n": 5,
+          "mean": 84.628,
+          "ci95": 11.286,
+          "min": 74.67,
+          "max": 98.71
+        },
+        "submit_p95_ms": {
+          "n": 5,
+          "mean": 402.784,
+          "ci95": 129.524,
+          "min": 278.79,
+          "max": 512.96
+        },
+        "error_records": {
+          "n": 5,
+          "mean": 9497.6,
+          "ci95": 210.233,
+          "min": 9355,
+          "max": 9724
+        }
+      }
+    }
+  ],
+  "e7_5repeat_ci": [
+    {
+      "tcp_syncookies": 0,
+      "runs": [
+        {
+          "repeat": 1,
+          "legit_ok": 0,
+          "p95_ms": 2005.84,
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenDrops": 130549,
+          "TcpExtTCPReqQFullDrop": 130549
+        },
+        {
+          "repeat": 2,
+          "legit_ok": 0,
+          "p95_ms": 2005.15,
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenDrops": 137097,
+          "TcpExtTCPReqQFullDrop": 137097
+        },
+        {
+          "repeat": 3,
+          "legit_ok": 0,
+          "p95_ms": 2003.67,
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenDrops": 136854,
+          "TcpExtTCPReqQFullDrop": 136854
+        },
+        {
+          "repeat": 4,
+          "legit_ok": 0,
+          "p95_ms": 2003.51,
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenDrops": 140286,
+          "TcpExtTCPReqQFullDrop": 140286
+        },
+        {
+          "repeat": 5,
+          "legit_ok": 0,
+          "p95_ms": 2003.71,
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenDrops": 146610,
+          "TcpExtTCPReqQFullDrop": 146610
+        }
+      ],
+      "summary": {
+        "legit_ok": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "p95_ms": {
+          "n": 5,
+          "mean": 2004.376,
+          "ci95": 1.307,
+          "min": 2003.51,
+          "max": 2005.84
+        },
+        "TcpExtSyncookiesSent": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "TcpExtSyncookiesRecv": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "TcpExtTCPReqQFullDrop": {
+          "n": 5,
+          "mean": 138279.2,
+          "ci95": 7256.415,
+          "min": 130549,
+          "max": 146610
+        }
+      }
+    },
+    {
+      "tcp_syncookies": 1,
+      "runs": [
+        {
+          "repeat": 1,
+          "legit_ok": 50,
+          "p95_ms": 91.72,
+          "TcpExtSyncookiesSent": 31081,
+          "TcpExtSyncookiesRecv": 50,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        },
+        {
+          "repeat": 2,
+          "legit_ok": 50,
+          "p95_ms": 108.88,
+          "TcpExtSyncookiesSent": 27536,
+          "TcpExtSyncookiesRecv": 50,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        },
+        {
+          "repeat": 3,
+          "legit_ok": 50,
+          "p95_ms": 110.3,
+          "TcpExtSyncookiesSent": 30499,
+          "TcpExtSyncookiesRecv": 50,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        },
+        {
+          "repeat": 4,
+          "legit_ok": 50,
+          "p95_ms": 345.85,
+          "TcpExtSyncookiesSent": 36040,
+          "TcpExtSyncookiesRecv": 50,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        },
+        {
+          "repeat": 5,
+          "legit_ok": 50,
+          "p95_ms": 158.1,
+          "TcpExtSyncookiesSent": 33156,
+          "TcpExtSyncookiesRecv": 50,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        }
+      ],
+      "summary": {
+        "legit_ok": {
+          "n": 5,
+          "mean": 50.0,
+          "ci95": 0.0,
+          "min": 50,
+          "max": 50
+        },
+        "p95_ms": {
+          "n": 5,
+          "mean": 162.97,
+          "ci95": 130.589,
+          "min": 91.72,
+          "max": 345.85
+        },
+        "TcpExtSyncookiesSent": {
+          "n": 5,
+          "mean": 31662.4,
+          "ci95": 3932.025,
+          "min": 27536,
+          "max": 36040
+        },
+        "TcpExtSyncookiesRecv": {
+          "n": 5,
+          "mean": 50.0,
+          "ci95": 0.0,
+          "min": 50,
+          "max": 50
+        },
+        "TcpExtTCPReqQFullDrop": {
+          "n": 5,
+          "mean": 0.0,
+          "ci95": 0.0,
+          "min": 0,
+          "max": 0
+        }
+      }
+    }
+  ],
+  "e8_bulk_cc_5repeat_ci": [
+    {
+      "cc": "cubic",
+      "runs": [
+        {
+          "repeat": 1,
+          "ok": 25,
+          "elapsed_s": 11.145,
+          "p95_ms": 9451.22,
+          "mean_ms": 8014.26,
+          "goodput_kbps": 1316.36
+        },
+        {
+          "repeat": 2,
+          "ok": 25,
+          "elapsed_s": 12.483,
+          "p95_ms": 9822.58,
+          "mean_ms": 8326.34,
+          "goodput_kbps": 1190.73
+        },
+        {
+          "repeat": 3,
+          "ok": 25,
+          "elapsed_s": 11.82,
+          "p95_ms": 9434.68,
+          "mean_ms": 8299.09,
+          "goodput_kbps": 1241.26
+        },
+        {
+          "repeat": 4,
+          "ok": 25,
+          "elapsed_s": 10.552,
+          "p95_ms": 9431.64,
+          "mean_ms": 8536.98,
+          "goodput_kbps": 1390.43
+        },
+        {
+          "repeat": 5,
+          "ok": 25,
+          "elapsed_s": 11.046,
+          "p95_ms": 9618.32,
+          "mean_ms": 8572.94,
+          "goodput_kbps": 1328.24
+        }
+      ],
+      "summary": {
+        "elapsed_s": {
+          "n": 5,
+          "mean": 11.409,
+          "ci95": 0.933,
+          "min": 10.552,
+          "max": 12.483
+        },
+        "p95_ms": {
+          "n": 5,
+          "mean": 9551.688,
+          "ci95": 211.465,
+          "min": 9431.64,
+          "max": 9822.58
+        },
+        "mean_ms": {
+          "n": 5,
+          "mean": 8349.922,
+          "ci95": 278.017,
+          "min": 8014.26,
+          "max": 8572.94
+        },
+        "goodput_kbps": {
+          "n": 5,
+          "mean": 1293.404,
+          "ci95": 97.008,
+          "min": 1190.73,
+          "max": 1390.43
+        }
+      },
+      "ss_tin_sample": "State Recv-Q Send-Q Local Address:Port Peer Address:Port"
+    },
+    {
+      "cc": "reno",
+      "runs": [
+        {
+          "repeat": 1,
+          "ok": 25,
+          "elapsed_s": 11.649,
+          "p95_ms": 9913.69,
+          "mean_ms": 8978.39,
+          "goodput_kbps": 1259.48
+        },
+        {
+          "repeat": 2,
+          "ok": 25,
+          "elapsed_s": 10.687,
+          "p95_ms": 9890.94,
+          "mean_ms": 8910.17,
+          "goodput_kbps": 1372.82
+        },
+        {
+          "repeat": 3,
+          "ok": 25,
+          "elapsed_s": 12.136,
+          "p95_ms": 11305.45,
+          "mean_ms": 8717.62,
+          "goodput_kbps": 1224.78
+        },
+        {
+          "repeat": 4,
+          "ok": 25,
+          "elapsed_s": 11.548,
+          "p95_ms": 10541.38,
+          "mean_ms": 8606.45,
+          "goodput_kbps": 1270.51
+        },
+        {
+          "repeat": 5,
+          "ok": 25,
+          "elapsed_s": 11.371,
+          "p95_ms": 9779.75,
+          "mean_ms": 8404.52,
+          "goodput_kbps": 1290.18
+        }
+      ],
+      "summary": {
+        "elapsed_s": {
+          "n": 5,
+          "mean": 11.478,
+          "ci95": 0.652,
+          "min": 10.687,
+          "max": 12.136
+        },
+        "p95_ms": {
+          "n": 5,
+          "mean": 10286.242,
+          "ci95": 798.795,
+          "min": 9779.75,
+          "max": 11305.45
+        },
+        "mean_ms": {
+          "n": 5,
+          "mean": 8723.43,
+          "ci95": 288.067,
+          "min": 8404.52,
+          "max": 8978.39
+        },
+        "goodput_kbps": {
+          "n": 5,
+          "mean": 1283.554,
+          "ci95": 68.619,
+          "min": 1224.78,
+          "max": 1372.82
+        }
+      },
+      "ss_tin_sample": "State Recv-Q Send-Q Local Address:Port Peer Address:Port"
+    }
+  ],
+  "steady_30s_bandwidth_2000": {
+    "clients": 2000,
+    "completed_clients": 2000,
+    "ok_records": 14410,
+    "steady_window_s": 37.16,
+    "peak_estab_sockets": 2000,
+    "rx_bytes": 3673034,
+    "tx_bytes": 1170712,
+    "rx_mbps": 0.791,
+    "tx_mbps": 0.252,
+    "steady_total_mbps": 1.043
+  }
+}
