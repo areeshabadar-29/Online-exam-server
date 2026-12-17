@@ -1,0 +1,50 @@
+[
+  {
+    "scenario": "syncookies_0_small_backlog",
+    "tcp_syncookies": 0,
+    "backlog": 64,
+    "max_prelogin_per_ip": 600,
+    "legit_submitted": 49,
+    "legit_total": 50,
+    "legit_errors": 5,
+    "nstat_deltas": {
+      "TcpExtSyncookiesSent": 0,
+      "TcpExtSyncookiesRecv": 0,
+      "TcpExtListenDrops": 0,
+      "TcpExtTCPReqQFullDrop": 0
+    },
+    "ss_during_flood": "Total: 6\nTCP:   13 (estab 0, closed 11, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0"
+  },
+  {
+    "scenario": "syncookies_1_defended",
+    "tcp_syncookies": 1,
+    "backlog": 1024,
+    "max_prelogin_per_ip": 600,
+    "legit_submitted": 49,
+    "legit_total": 50,
+    "legit_errors": 5,
+    "nstat_deltas": {
+      "TcpExtSyncookiesSent": 0,
+      "TcpExtSyncookiesRecv": 0,
+      "TcpExtListenDrops": 0,
+      "TcpExtTCPReqQFullDrop": 0
+    },
+    "ss_during_flood": "Total: 6\nTCP:   13 (estab 0, closed 11, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0"
+  },
+  {
+    "scenario": "syncookies_1_strict_ip_lockout",
+    "tcp_syncookies": 1,
+    "backlog": 1024,
+    "max_prelogin_per_ip": 5,
+    "legit_submitted": 49,
+    "legit_total": 50,
+    "legit_errors": 62,
+    "nstat_deltas": {
+      "TcpExtSyncookiesSent": 0,
+      "TcpExtSyncookiesRecv": 0,
+      "TcpExtListenDrops": 0,
+      "TcpExtTCPReqQFullDrop": 0
+    },
+    "ss_during_flood": "Total: 6\nTCP:   13 (estab 0, closed 11, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0"
+  }
+]
