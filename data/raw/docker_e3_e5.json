@@ -1,0 +1,113 @@
+{
+  "e3_2000": [
+    {
+      "flush_policy": "per_save",
+      "total_clients": 2000,
+      "completed_clients": 0,
+      "submitted_clients": 0,
+      "failed_clients": 2000,
+      "ok_records": 0,
+      "error_records": 2000,
+      "elapsed_s": 51.08,
+      "throughput_rps": 0.0,
+      "by_group": [
+        {
+          "clients": 1000,
+          "completed_clients": 0,
+          "submitted_clients": 0,
+          "ok_records": 0,
+          "error_records": 1000,
+          "stderr": "^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/asyncio/tasks.py\", line 519, in wait_for\n    async with timeouts.timeout(timeout):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/asyncio/timeouts.py\", line 115, in __aexit__\n    raise TimeoutError from exc_val\nTimeoutError\n"
+        },
+        {
+          "clients": 600,
+          "completed_clients": 0,
+          "submitted_clients": 0,
+          "ok_records": 0,
+          "error_records": 600,
+          "stderr": "sed\n    await self._protocol._get_close_waiter(self)\n  File \"/usr/local/lib/python3.12/asyncio/selector_events.py\", line 1013, in _read_ready__data_received\n    data = self._sock.recv(self.max_size)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nConnectionResetError: [Errno 104] Connection reset by peer\n"
+        },
+        {
+          "clients": 400,
+          "completed_clients": 0,
+          "submitted_clients": 0,
+          "ok_records": 0,
+          "error_records": 400,
+          "stderr": "sed\n    await self._protocol._get_close_waiter(self)\n  File \"/usr/local/lib/python3.12/asyncio/selector_events.py\", line 1013, in _read_ready__data_received\n    data = self._sock.recv(self.max_size)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nConnectionResetError: [Errno 104] Connection reset by peer\n"
+        }
+      ]
+    },
+    {
+      "flush_policy": "group_commit",
+      "total_clients": 2000,
+      "completed_clients": 2000,
+      "submitted_clients": 2000,
+      "failed_clients": 0,
+      "ok_records": 8283,
+      "error_records": 2283,
+      "elapsed_s": 37.613,
+      "throughput_rps": 220.22,
+      "by_group": [
+        {
+          "clients": 1000,
+          "mode": "deadline_spike",
+          "arrival_mode": "uniform",
+          "burst_window_s": 5.0,
+          "group_mode": "lab",
+          "seed": 42,
+          "elapsed_s": 33.459,
+          "completed_clients": 1000,
+          "submitted_clients": 1000,
+          "failed_clients": 0,
+          "total_records": 4428,
+          "ok_records": 3714,
+          "error_records": 714,
+          "total_handshakes": 1714,
+          "total_reconnects": 0,
+          "csv_path": "/tmp/e3_group_commit_lab.csv"
+        },
+        {
+          "clients": 600,
+          "mode": "deadline_spike",
+          "arrival_mode": "uniform",
+          "burst_window_s": 5.0,
+          "group_mode": "hostel",
+          "seed": 42,
+          "elapsed_s": 29.1436,
+          "completed_clients": 600,
+          "submitted_clients": 600,
+          "failed_clients": 0,
+          "total_records": 3348,
+          "ok_records": 2574,
+          "error_records": 774,
+          "total_handshakes": 1374,
+          "total_reconnects": 0,
+          "csv_path": "/tmp/e3_group_commit_hostel.csv"
+        },
+        {
+          "clients": 400,
+          "mode": "deadline_spike",
+          "arrival_mode": "uniform",
+          "burst_window_s": 5.0,
+          "group_mode": "mobile",
+          "seed": 42,
+          "elapsed_s": 31.3108,
+          "completed_clients": 400,
+          "submitted_clients": 400,
+          "failed_clients": 0,
+          "total_records": 2790,
+          "ok_records": 1995,
+          "error_records": 795,
+          "total_handshakes": 1195,
+          "total_reconnects": 0,
+          "csv_path": "/tmp/e3_group_commit_mobile.csv"
+        }
+      ]
+    }
+  ],
+  "e5_docker": {
+    "pre_crash": "ACKED_600",
+    "post_crash": "RECOVERED=200/200 LOST=0",
+    "recovery_ms": 10875.09
+  }
+}
