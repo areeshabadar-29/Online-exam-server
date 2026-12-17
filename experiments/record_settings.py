@@ -76,7 +76,14 @@ def _total_memory_gb() -> str:
 
 
 def collect_settings() -> dict[str, object]:
-    docker_ver = _run_short(["docker", "--version"]) if shutil.which("docker") else "not installed"
+    if os.environ.get("HOST_DOCKER_VERSION"):
+        docker_ver = os.environ["HOST_DOCKER_VERSION"]
+    elif shutil.which("docker"):
+        docker_ver = _run_short(["docker", "--version"])
+    elif Path("/.dockerenv").exists():
+        docker_ver = "Running inside Docker container (host Docker Engine)"
+    else:
+        docker_ver = "not installed"
     sysctls: dict[str, str] = {}
     tools: dict[str, str] = {}
     if sys.platform.startswith("linux"):
