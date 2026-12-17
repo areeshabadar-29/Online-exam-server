@@ -1,0 +1,557 @@
+{
+  "settings_logged": {
+    "logged": true
+  },
+  "e1": {
+    "scale_2000": [
+      {
+        "server": "server_threaded.py",
+        "target_clients": 100,
+        "completed_clients": 100,
+        "ok_records": 500,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 99,
+        "peak_rss_mb": 45.05,
+        "peak_fds": 297,
+        "peak_threads": 102
+      },
+      {
+        "server": "server_threaded.py",
+        "target_clients": 500,
+        "completed_clients": 500,
+        "ok_records": 2500,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 491,
+        "peak_rss_mb": 117.58,
+        "peak_fds": 1453,
+        "peak_threads": 491
+      },
+      {
+        "server": "server_threaded.py",
+        "target_clients": 1000,
+        "completed_clients": 1000,
+        "ok_records": 5000,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 996,
+        "peak_rss_mb": 208.66,
+        "peak_fds": 2800,
+        "peak_threads": 999
+      },
+      {
+        "server": "server_threaded.py",
+        "target_clients": 2000,
+        "completed_clients": 2000,
+        "ok_records": 10761,
+        "error_records": 761,
+        "error_breakdown": {
+          "BUSY": 761
+        },
+        "peak_estab_sockets": 2000,
+        "peak_rss_mb": 440.55,
+        "peak_fds": 5771,
+        "peak_threads": 1742
+      },
+      {
+        "server": "server_pool.py",
+        "target_clients": 100,
+        "completed_clients": 100,
+        "ok_records": 500,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 100,
+        "peak_rss_mb": 39.27,
+        "peak_fds": 236,
+        "peak_threads": 67
+      },
+      {
+        "server": "server_pool.py",
+        "target_clients": 500,
+        "completed_clients": 500,
+        "ok_records": 2844,
+        "error_records": 344,
+        "error_breakdown": {
+          "TimeoutError": 344
+        },
+        "peak_estab_sockets": 499,
+        "peak_rss_mb": 40.63,
+        "peak_fds": 635,
+        "peak_threads": 67
+      },
+      {
+        "server": "server_pool.py",
+        "target_clients": 1000,
+        "completed_clients": 913,
+        "ok_records": 6821,
+        "error_records": 2256,
+        "error_breakdown": {
+          "TimeoutError": 2256
+        },
+        "peak_estab_sockets": 1116,
+        "peak_rss_mb": 41.35,
+        "peak_fds": 1241,
+        "peak_threads": 67
+      },
+      {
+        "server": "server_pool.py",
+        "target_clients": 2000,
+        "completed_clients": 896,
+        "ok_records": 11793,
+        "error_records": 7313,
+        "error_breakdown": {
+          "TimeoutError": 6510,
+          "BUSY": 786,
+          "ConnectionResetError": 17
+        },
+        "peak_estab_sockets": 2128,
+        "peak_rss_mb": 42.49,
+        "peak_fds": 2246,
+        "peak_threads": 67
+      },
+      {
+        "server": "server_async.py",
+        "target_clients": 100,
+        "completed_clients": 100,
+        "ok_records": 500,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 100,
+        "peak_rss_mb": 33.68,
+        "peak_fds": 147,
+        "peak_threads": 31
+      },
+      {
+        "server": "server_async.py",
+        "target_clients": 500,
+        "completed_clients": 500,
+        "ok_records": 2500,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 470,
+        "peak_rss_mb": 47.18,
+        "peak_fds": 607,
+        "peak_threads": 66
+      },
+      {
+        "server": "server_async.py",
+        "target_clients": 1000,
+        "completed_clients": 1000,
+        "ok_records": 5000,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 875,
+        "peak_rss_mb": 53.73,
+        "peak_fds": 1013,
+        "peak_threads": 66
+      },
+      {
+        "server": "server_async.py",
+        "target_clients": 2000,
+        "completed_clients": 2000,
+        "ok_records": 10000,
+        "error_records": 0,
+        "error_breakdown": {},
+        "peak_estab_sockets": 1998,
+        "peak_rss_mb": 70.12,
+        "peak_fds": 2133,
+        "peak_threads": 66
+      }
+    ],
+    "error_audit": [
+      {
+        "config": "v3_shared_seed42_repro",
+        "server": "server_async.py",
+        "max_in_flight": 1024,
+        "burst_window_s": 10.0,
+        "completed_clients": 2000,
+        "ok_records": 12157,
+        "error_records": 157,
+        "error_pct": 1.27,
+        "throughput_rps": 847.0,
+        "error_breakdown": {
+          "UnexpectedEOFError": 136,
+          "ConnectionResetError": 21
+        },
+        "elapsed_s": 14.353
+      },
+      {
+        "config": "v3_distinct_seeds_2048",
+        "server": "server_async.py",
+        "max_in_flight": 2048,
+        "burst_window_s": 10.0,
+        "completed_clients": 2000,
+        "ok_records": 12000,
+        "error_records": 0,
+        "error_pct": 0.0,
+        "throughput_rps": 842.7,
+        "error_breakdown": {},
+        "elapsed_s": 14.24
+      },
+      {
+        "config": "v2_pool64_distinct_seeds",
+        "server": "server_pool.py",
+        "max_in_flight": 2048,
+        "burst_window_s": 10.0,
+        "completed_clients": 2000,
+        "ok_records": 12000,
+        "error_records": 0,
+        "error_pct": 0.0,
+        "throughput_rps": 827.87,
+        "error_breakdown": {},
+        "elapsed_s": 14.495
+      },
+      {
+        "config": "v1_threaded_distinct_seeds",
+        "server": "server_threaded.py",
+        "max_in_flight": 2048,
+        "burst_window_s": 10.0,
+        "completed_clients": 2000,
+        "ok_records": 12000,
+        "error_records": 0,
+        "error_pct": 0.0,
+        "throughput_rps": 703.19,
+        "error_breakdown": {},
+        "elapsed_s": 17.065
+      }
+    ]
+  },
+  "e3": [
+    {
+      "config": "group_commit_2000",
+      "flush_policy": "group_commit",
+      "clients": 2000,
+      "submitted_clients": 2000,
+      "server_submit_span_s": 7.499,
+      "max_client_spike_elapsed_s": 5.834,
+      "submit_rps": 266.7,
+      "submit_mean_ms": 28.77,
+      "submit_p95_ms": 47.44,
+      "error_records": 0,
+      "error_breakdown": {}
+    },
+    {
+      "config": "per_save_bounded_q128_2000",
+      "flush_policy": "per_save",
+      "clients": 2000,
+      "submitted_clients": 2000,
+      "server_submit_span_s": 10.669,
+      "max_client_spike_elapsed_s": 10.392,
+      "submit_rps": 187.46,
+      "submit_mean_ms": 306.52,
+      "submit_p95_ms": 448.5,
+      "error_records": 1194,
+      "error_breakdown": {
+        "TimeoutError": 1194
+      }
+    },
+    {
+      "config": "per_save_bounded_q128_500",
+      "flush_policy": "per_save",
+      "clients": 500,
+      "submitted_clients": 500,
+      "server_submit_span_s": 5.116,
+      "max_client_spike_elapsed_s": 5.388,
+      "submit_rps": 97.73,
+      "submit_mean_ms": 224.62,
+      "submit_p95_ms": 363.54,
+      "error_records": 0,
+      "error_breakdown": {}
+    }
+  ],
+  "e7_syn_cookies": [
+    {
+      "tcp_syncookies": 0,
+      "somaxconn": 16,
+      "tcp_max_syn_backlog": 16,
+      "legit_submitted": 49,
+      "legit_total": 50,
+      "legit_errors": 5,
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 86472,
+        "TcpExtSyncookiesRecv": 53,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 0,
+        "TcpExtTCPReqQFullDrop": 0
+      },
+      "ss_during": "Total: 6\nTCP:   17 (estab 0, closed 15, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV:18"
+    },
+    {
+      "tcp_syncookies": 1,
+      "somaxconn": 16,
+      "tcp_max_syn_backlog": 16,
+      "legit_submitted": 49,
+      "legit_total": 50,
+      "legit_errors": 5,
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 81298,
+        "TcpExtSyncookiesRecv": 53,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 0,
+        "TcpExtTCPReqQFullDrop": 0
+      },
+      "ss_during": "Total: 6\nTCP:   17 (estab 0, closed 15, orphaned 0, timewait 0)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV:18"
+    }
+  ],
+  "e2_syn_retrans": {
+    "pcap_lines": 91,
+    "multi_retry_chains_sample": []
+  },
+  "e8_reno_vs_cubic": [
+    {
+      "cc_algorithm": "cubic",
+      "completed_clients": 30,
+      "ok_records": 300,
+      "error_records": 0,
+      "elapsed_s": 5.2782,
+      "mean_ms": 172.51,
+      "p95_ms": 449.12,
+      "ss_tin_head": "State      Recv-Q Send-Q Local Address:Port Peer Address:Port                                                                                                                                                                                                                                                                                                                                                                                            \nFIN-WAIT-2 0      0       172.28.10.10:9000  172.28.10.2:33914\n\t                                                                                                                                                                                                                                                                                                                                                                                         \nLAST-ACK   0      1       172.28.10.10:9000  172.28.10.2:34136\n\t cubic wscale:10,10 rto:10176 backoff:1 rtt:1696/848 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:1 ssthresh:7 bytes_received:1 segs_out:3 segs_in:2 send 6830bps lastsnd:16960 lastrcv:16960 lastack:16960 pacing_rate 136600bps delivered:1 app_limited busy:16960ms unacked:1 retrans:1/3 lost:1 rcv_space:14480 rcv_ssthresh:64088 minrtt:1696 snd_wnd:64512 rcv_wnd:65536 rehash:1\nLAST-ACK   0      1       172.28.10.10:9000  172.28.10.2:33926\n\t cubic wscale:10,10 rto:11448 rtt:212.005/106.002 mss:1448 pmtu:1500 rcvmss:536 advmss:1448 cwnd:10 bytes_received:1 segs_out:2 segs_in:2 send 546402bps lastsnd:11148 lastrcv:11148 lastack:11148 pacing_rate 1092800bps delivered:1 app_limited busy:11148ms unacked:1 retrans:0/1 rcv_space:14480 rcv_ssthresh:64088 minrtt:212.005 snd_wnd:64512 rcv_wnd:65536                       \nFIN-WAIT-2 0      0       172.28.10.10:9000  172.28.10.2:34066"
+    },
+    {
+      "cc_algorithm": "reno",
+      "completed_clients": 30,
+      "ok_records": 300,
+      "error_records": 0,
+      "elapsed_s": 4.4574,
+      "mean_ms": 173.82,
+      "p95_ms": 429.71,
+      "ss_tin_head": "State Recv-Q Send-Q Local Address:Port Peer Address:Port"
+    }
+  ],
+  "e3_per_save_fast_busy": {
+    "config": "per_save_bounded_q24_in_flight64_2000",
+    "flush_policy": "per_save",
+    "clients": 2000,
+    "submitted_clients": 526,
+    "server_submit_span_s": 6.329,
+    "max_client_spike_elapsed_s": 7.533,
+    "submit_rps": 83.11,
+    "submit_p95_ms": 376.88,
+    "error_records": 9298,
+    "error_breakdown": {
+      "BUSY": 9298
+    }
+  },
+  "e2_syn_retrans_fixed": {
+    "pcap_bytes": 28824,
+    "pcap_lines": 320,
+    "chains_sample": [
+      {
+        "src_port": "45512",
+        "syn_count": 7,
+        "gaps_s": [
+          1.014,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.014,
+          2.038,
+          3.062,
+          4.086,
+          5.112,
+          7.127
+        ]
+      },
+      {
+        "src_port": "45526",
+        "syn_count": 7,
+        "gaps_s": [
+          1.014,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.014,
+          2.038,
+          3.061,
+          4.085,
+          5.111,
+          7.126
+        ]
+      },
+      {
+        "src_port": "45530",
+        "syn_count": 7,
+        "gaps_s": [
+          1.014,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.014,
+          2.037,
+          3.061,
+          4.085,
+          5.111,
+          7.126
+        ]
+      },
+      {
+        "src_port": "45544",
+        "syn_count": 7,
+        "gaps_s": [
+          1.013,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.013,
+          2.037,
+          3.061,
+          4.085,
+          5.11,
+          7.126
+        ]
+      },
+      {
+        "src_port": "45556",
+        "syn_count": 7,
+        "gaps_s": [
+          1.013,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.013,
+          2.037,
+          3.061,
+          4.084,
+          5.11,
+          7.126
+        ]
+      },
+      {
+        "src_port": "45568",
+        "syn_count": 7,
+        "gaps_s": [
+          1.012,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.015
+        ],
+        "cumulative_s": [
+          0.0,
+          1.012,
+          2.036,
+          3.06,
+          4.084,
+          5.11,
+          7.125
+        ]
+      },
+      {
+        "src_port": "45582",
+        "syn_count": 7,
+        "gaps_s": [
+          1.012,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.016
+        ],
+        "cumulative_s": [
+          0.0,
+          1.012,
+          2.036,
+          3.06,
+          4.084,
+          5.109,
+          7.125
+        ]
+      },
+      {
+        "src_port": "45592",
+        "syn_count": 7,
+        "gaps_s": [
+          1.012,
+          1.024,
+          1.024,
+          1.024,
+          1.026,
+          2.016
+        ],
+        "cumulative_s": [
+          0.0,
+          1.012,
+          2.036,
+          3.06,
+          4.084,
+          5.109,
+          7.125
+        ]
+      }
+    ],
+    "raw_head": "1797516129.907613 IP 172.28.10.2.45512 > 172.28.10.10.9000: Flags [S], seq 3267723901, win 64240, options [mss 1460,sackOK,TS val 2200247526 ecr 0,nop,wscale 10], length 0\n1797516129.907630 IP 172.28.10.10.9000 > 172.28.10.2.45512: Flags [S.], seq 1052355248, ack 3267723902, win 65160, options [mss 1460,sackOK,TS val 2806862099 ecr 2200247526,nop,wscale 10], length 0\n1797516129.908192 IP 172.28.10.2.45526 > 172.28.10.10.9000: Flags [S], seq 3238883499, win 64240, options [mss 1460,sackOK,TS val 1337311613 ecr 0,nop,wscale 10], length 0\n1797516129.908205 IP 172.28.10.10.9000 > 172.28.10.2.45526: Flags [S.], seq 699124659, ack 3238883500, win 65160, options [mss 1460,sackOK,TS val 1606460928 ecr 1337311613,nop,wscale 10], length 0\n1797516129.908423 IP 172.28.10.2.45530 > 172.28.10.10.9000: Flags [S], seq 78462851, win 64240, options [mss 1460,sackOK,TS val 257475214 ecr 0,nop,wscale 10], length 0\n1797516129.908433 IP 172.28.10.10.9000 > 172.28.10.2.45530: Flags [S.], seq 2585037544, ack 78462852, win 65160, options [mss 1460,sackOK,TS val 327633592 ecr 257475214,nop,wscale 10], length 0\n1797516129.908956 IP 172.28.10.2.45544 > 172.28.10.10.9000: Flags [S], seq 1273985510, win 64240, options [mss 1460,sackOK,TS val 400335422 ecr 0,nop,wscale 10], length 0\n1797516129.908981 IP 172.28.10.10.9000 > 172.28.10.2.45544: Flags [S.], seq 2833023262, ack 1273985511, win 65160, options [mss 1460,sackOK,TS val 1043035225 ecr 400335422,nop,wscale 10], length 0\n1797516129.909053 IP 172.28.10.2.45556 > 172.28.10.10.9000: Flags [S], seq 1883035048, win 64240, options [mss 1460,sackOK,TS val 2391404910 ecr 0,nop,wscale 10], length 0\n1797516129.909065 IP 172.28.10.10.9000 > 172.28.10.2.45556: Flags [S.], seq 807645390, ack 1883035049, win 65160, options [mss 1460,sackOK,TS val 717730025 ecr 2391404910,nop,wscale 10], length 0\n1797516129.909340 IP 172.28.10.2.45568 > 172.28.10.10.9000: Flags [S], seq 85794974, win 64240, options [mss 1460,sackOK,TS val 1767588926 ecr 0,nop,wscale 10], length 0\n1797516129.909354 IP 172.28.10.10.9000 > 172.28.10.2.45568: Flags [S.], seq 617744866, ack 85794975, win 65160, options [mss 1460,sackOK,TS val 3472537773 ecr 1767588926,nop,wscale 10], length 0\n1797516129.909746 IP 172.28.10.2.45582 > 172.28.10.10.9000: Flags [S], seq 2279701264, win 64240, options [mss 1460,sackOK,TS val 3427674330 ecr 0,nop,wscale 10], length 0\n1797516129.909761 IP 172.28.10.10.9000 > 172.28.10.2.45582: Flags [S.], seq 1897076424, ack 2279701265, win 65160, options [mss 1460,sackOK,TS val 2108447320 ecr 3427674330,nop,wscale 10], length 0\n1797516129.910017 IP 172.28.10.2.45592 > 172.28.10.10.9000: Flags [S], seq 2386199488, win 64240, options [mss 1460,sackOK,TS val 2516559289 ecr 0,nop,wscale 10], length 0\n1797516129.910031 IP 172.28.10.10.9000 > 172.28.10.2.45592: Flags [S.], seq 675608594, ack 2386199489, win 65160, options [mss 1460,sackOK,TS val 3937789038 ecr 2516559289,nop,wscale 10], length 0\n1797516129.911313 IP 172.28.10.2.45598 > 172.28.10.10.9000: Flags [S], seq 946231830, win 64240, options [mss 1460,sackOK,TS val 3724097832 ecr 0,nop,wscale 10], length 0\n1797516129.911333 IP 172.28.10.10.9000 > 172.28.10.2.45598: Flags [S.], seq 1243231406, ack 946231831, win 65160, options [mss 1460,sackOK,TS val 927256648 ecr 3724097832,nop,wscale 10], length 0\n1797516129.911859 IP 172.28.10.2.45604 > 172.28.10.10.9000: Flags [S], seq 2171793052, win 64240, options [mss 1460,sackOK,TS val 31722655 ecr 0,nop,wscale 10], length 0\n1797516129.911875 IP 172.28.10.10.9000 > 172.28.10.2.45604: Flags [S.], seq 1375816637, ack 2171793053, win 65160, options [mss 1460,sackOK,TS val 1091223259 ecr 31722655,nop,wscale 10], length 0\n1797516129.914146 IP 172.28.10.2.45618 > 172.28.10.10.9000: Flags [S], seq 3324500284, win 64240, options [mss 1460,sackOK,TS val 525600522 ecr 0,nop,wscale 10], length 0\n1797516129.914175 IP 172.28.10.10.9000 > 172.28.10.2.45618: Flags [S.], seq 975218963, ack 3324500285, win 65160, options [mss 1460,sackOK,TS val 188257869 ecr 525600522,nop,wscale 10], length 0\n1797516129.917301 IP 172.28.10.2.45626 > 172.28.10.10.9000: Flags [S], seq 1957931518, win 64240, options [mss 1460,sackOK,TS val 3510391524 ecr 0,nop,wscale 10], length 0\n1797516129.917317 IP 172.28.10.10.9000 > 172.28.10.2.45626: Flags [S.], seq 2189554772, ack 1957931519, win 65160, options [mss 1460,sackOK,TS val 237849659 ecr 3510391524,nop,wscale 10], length 0\n1797516129.917432 IP 172.28.10.2.45630 > 172.28.10.10.9000: Flags [S], seq 3353955071, win 64240, options [mss 1460,sackOK,TS val 1735298624 ecr 0,nop,wscale 10], length 0\n1797516129.917474 IP 172.28.10.10.9000 > 172.28.10.2.45630: Flags [S.], seq 1257786932, ack 3353955072, win 65160, options [mss 1460,sackOK,TS val 2047108048 ecr 1735298624,nop,wscale 10], length 0\n1797516129.918066 IP 172.28.10.2.45632 > 172.28.10.10.9000: Flags [S], seq 3635194821, win 64240, options [mss 1460,sackOK,TS val 2128801700 ecr 0,nop,wscale 10], length 0\n1797516129.918076 IP 172.28.10.10.9000 > 172.28.10.2.45632: Flags [S.], seq 3012165649, ack 3635194822, win 65160, options [mss 1460,sackOK,TS val 3624299381 ecr 2128801700,nop,wscale 10], length 0\n1797516129.918147 IP 172.28.10.2.45648 > 172.28.10.10.9000: Flags [S], seq 1545155548, win 64240, options [mss 1460,sackOK,TS val 3011397878 ecr 0,nop,wscale 10], length 0\n1797516129.918156 IP 172.28.10.10.9000 > 172.28.10.2.45648: Flags [S.], seq 3054842329, ack 1545155549, win 65160, options [mss 1460,sackOK,TS val 614579988 ecr 3011397878,nop,wscale 10], length 0"
+  },
+  "e7_syncookies_ab_probe": {
+    "sysctl_probe": "sysctl: permission denied on key \"net.ipv4.tcp_syncookies\"\nnet.ipv4.tcp_syncookies = 1",
+    "runs": [
+      {
+        "mode": "cookies_0_recreated",
+        "actual_sysctl": [
+          "0",
+          "16"
+        ],
+        "legit_submitted": 49,
+        "legit_errors": 5,
+        "error_breakdown": {
+          "ConnectionResetError": 5
+        },
+        "nstat_deltas": {
+          "TcpExtSyncookiesSent": 0,
+          "TcpExtSyncookiesRecv": 0,
+          "TcpExtListenOverflows": 0,
+          "TcpExtListenDrops": 169583,
+          "TcpExtTCPReqQFullDrop": 169583
+        },
+        "ss_syn": "SYN_RECV:18"
+      },
+      {
+        "mode": "cookies_1_recreated",
+        "actual_sysctl": [
+          "1",
+          "16"
+        ],
+        "legit_submitted": 49,
+        "legit_errors": 5,
+        "error_breakdown": {
+          "ConnectionResetError": 5
+        },
+        "nstat_deltas": {
+          "TcpExtSyncookiesSent": 81866,
+          "TcpExtSyncookiesRecv": 52,
+          "TcpExtListenOverflows": 0,
+          "TcpExtListenDrops": 0,
+          "TcpExtTCPReqQFullDrop": 0
+        },
+        "ss_syn": "SYN_RECV:18"
+      }
+    ]
+  }
+}
