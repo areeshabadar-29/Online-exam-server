@@ -94,9 +94,11 @@ def test_analytical_b_models() -> None:
 
     syn_clean = syn_loss_delay_model(0.010, 0.0)
     syn_lossy = syn_loss_delay_model(0.010, 0.10)
+    syn_linux = syn_loss_delay_model(0.010, 0.10, linear_timeouts=4)
     assert syn_clean["expected_setup_ms"] == pytest.approx(10.0)
     assert syn_lossy["expected_setup_ms"] > syn_clean["expected_setup_ms"]
     assert syn_lossy["retransmit_schedule_s"][:3] == [1.0, 3.0, 7.0]
+    assert syn_linux["retransmit_schedule_s"] == [1.0, 2.0, 3.0, 4.0, 5.0, 7.0]
 
     dp = dead_peer_detection_model(
         keepalive_idle_s=60,
