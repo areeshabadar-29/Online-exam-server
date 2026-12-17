@@ -189,3 +189,34 @@ Appended automatically at the start of every experiment run (Task B3).
 | Python | `3.13.9` |
 | Docker | `Docker version 29.10.1, build c48360f` |
 | Linux `sysctl` | `N/A on non-Linux host (Docker/Linux VM required for tc/sysctl)` |
+## Run `docker-wsl2-server` — 2026-12-17T13:24:47Z
+
+| Property | Value |
+| :--- | :--- |
+| OS / Kernel | `Linux 6.18.58.1-microsoft-standard-WSL2` (x86_64) |
+| OS Version | `#1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026` |
+| Logical CPUs | `4` |
+| Total RAM | `7.70 GiB` |
+| Python | `3.12.16` |
+| Docker | `not installed` |
+| `net.core.somaxconn` | `1024` |
+| `net.ipv4.tcp_max_syn_backlog` | `512` |
+| `net.ipv4.tcp_syncookies` | `1` |
+| `net.ipv4.tcp_keepalive_time` | `60` |
+| `net.ipv4.tcp_keepalive_intvl` | `10` |
+| `net.ipv4.tcp_keepalive_probes` | `5` |
+| `net.ipv4.tcp_fin_timeout` | `60` |
+| `net.ipv4.tcp_congestion_control` | `cubic` |
+| `net.ipv4.tcp_available_congestion_control` | `reno cubic` |
+| `net.ipv4.ip_local_port_range` | `32768	60999` |
+| Tool `tc` | `tc utility, iproute2-6.15.0, libbpf 1.5.0` |
+| Tool `tcpdump` | `tcpdump version 4.99.5` |
+| Tool `iperf3` | `iperf 3.18 (cJSON 1.7.15)` |
+
+## Run `docker-wsl2-router-attacker` — Docker Labnet Tools
+
+| Property | Value |
+| :--- | :--- |
+| Container Kernel | `Linux exam-server 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux` |
+| Router `tc` / `iptables` | `tc utility, iproute2-6.1.0, libbpf 1.1.2 ; iptables v1.8.9 (nf_tables)` |
+| Attacker `hping3` / `tcpdump` | `hping3 version 3.0.0-alpha-2 ($Id: release.h,v 1.4 2004/04/09 23:38:56 antirez Exp $) ; tcpdump version 4.99.5` |
