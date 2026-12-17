@@ -52,7 +52,7 @@ class ExamServerCore:
         self,
         *,
         db_path: str | Path = "exam.db",
-        flush_policy: FlushPolicy = "per_save",
+        flush_policy: FlushPolicy = "group_commit",
         group_commit_ms: float = 5.0,
         group_commit_max_batch: int = 512,
         max_write_queue: int = 0,
@@ -245,8 +245,8 @@ def build_common_arg_parser(description: str) -> argparse.ArgumentParser:
     parser.add_argument(
         "--flush-policy",
         choices=("per_save", "group_commit"),
-        default="per_save",
-        help="Durability flush policy",
+        default="group_commit",
+        help="Durability flush policy (group_commit commits all batches with synchronous=FULL)",
     )
     parser.add_argument(
         "--group-commit-ms",
