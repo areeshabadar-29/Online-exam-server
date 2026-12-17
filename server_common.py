@@ -28,7 +28,7 @@ from protocol import (
     validate_request,
 )
 from session import SessionManager
-from store import FlushPolicy, ExamStore
+from store import ExamStore, FlushPolicy, WriteQueueFullError
 
 logger = logging.getLogger("exam_server")
 
@@ -54,6 +54,8 @@ class ExamServerCore:
         db_path: str | Path = "exam.db",
         flush_policy: FlushPolicy = "per_save",
         group_commit_ms: float = 5.0,
+        group_commit_max_batch: int = 512,
+        max_write_queue: int = 0,
         exam_id: str = "CSC340-MIDTERM",
         exam_duration_s: float = 300.0,
         submit_grace_s: float = 0.0,
@@ -65,6 +67,8 @@ class ExamServerCore:
             db_path,
             flush_policy=flush_policy,
             group_commit_ms=group_commit_ms,
+            group_commit_max_batch=group_commit_max_batch,
+            max_write_queue=max_write_queue,
         )
         self.sessions = SessionManager(
             self.store,
@@ -104,6 +108,13 @@ class ExamServerCore:
         self.metrics.inc_in_flight(1)
         try:
             resp = self._dispatch(ctx, msg)
+        except WriteQueueFullError:
+            resp = make_error(
+                ERR_BUSY,
+                "Durable write queue saturated",
+                seq=seq,
+                retry_after_ms=self.limiter.jittered_retry_ms(),
+            )
         except ProtocolError as exc:
             resp = make_error(exc.code, exc.message, seq=exc.seq)
         except Exception as exc:
@@ -243,6 +254,18 @@ def build_common_arg_parser(description: str) -> argparse.ArgumentParser:
         default=5.0,
         help="Group commit batching window in milliseconds",
     )
+    parser.add_argument(
+        "--group-commit-max-batch",
+        type=int,
+        default=512,
+        help="Maximum writes per group-commit fsync batch",
+    )
+    parser.add_argument(
+        "--max-write-queue",
+        type=int,
+        default=0,
+        help="Bounded durable write queue capacity (0 = unbounded)",
+    )
     parser.add_argument("--exam-id", default="CSC340-MIDTERM", help="Default exam ID")
     parser.add_argument(
         "--exam-duration",
@@ -344,6 +367,8 @@ def core_from_args(args: argparse.Namespace) -> ExamServerCore:
         db_path=args.db,
         flush_policy=args.flush_policy,
         group_commit_ms=args.group_commit_ms,
+        group_commit_max_batch=args.group_commit_max_batch,
+        max_write_queue=args.max_write_queue,
         exam_id=args.exam_id,
         exam_duration_s=args.exam_duration,
         limits_config=limits,
