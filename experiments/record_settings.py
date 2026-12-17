@@ -23,6 +23,7 @@ LINUX_SYSCTL_KEYS = (
     "net.ipv4.tcp_keepalive_probes",
     "net.ipv4.tcp_fin_timeout",
     "net.ipv4.tcp_congestion_control",
+    "net.ipv4.tcp_available_congestion_control",
     "net.ipv4.ip_local_port_range",
 )
 
@@ -77,6 +78,7 @@ def _total_memory_gb() -> str:
 def collect_settings() -> dict[str, object]:
     docker_ver = _run_short(["docker", "--version"]) if shutil.which("docker") else "not installed"
     sysctls: dict[str, str] = {}
+    tools: dict[str, str] = {}
     if sys.platform.startswith("linux"):
         for key in LINUX_SYSCTL_KEYS:
             proc_path = Path("/proc/sys") / key.replace(".", "/")
@@ -84,6 +86,15 @@ def collect_settings() -> dict[str, object]:
                 sysctls[key] = proc_path.read_text(encoding="utf-8", errors="ignore").strip()
             else:
                 sysctls[key] = _run_short(["sysctl", "-n", key])
+        for tool_name, ver_args in (
+            ("tc", ["tc", "-V"]),
+            ("tcpdump", ["tcpdump", "--version"]),
+            ("iperf3", ["iperf3", "--version"]),
+            ("iptables", ["iptables", "--version"]),
+            ("hping3", ["hping3", "--version"]),
+        ):
+            if shutil.which(tool_name):
+                tools[tool_name] = _run_short(ver_args).splitlines()[0]
     return {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "system": platform.system(),
@@ -95,6 +106,7 @@ def collect_settings() -> dict[str, object]:
         "python": platform.python_version(),
         "docker": docker_ver,
         "sysctls": sysctls,
+        "tools": tools,
     }
 
 
@@ -132,6 +144,11 @@ def append_settings(tag: str, settings_path: Path = DEFAULT_SETTINGS_PATH) -> Pa
             lines.append(f"| `{k}` | `{v}` |")
     else:
         lines.append("| Linux `sysctl` | `N/A on non-Linux host (Docker/Linux VM required for tc/sysctl)` |")
+
+    tools = info.get("tools")
+    if isinstance(tools, dict) and tools:
+        for tname, tver in tools.items():
+            lines.append(f"| Tool `{tname}` | `{tver}` |")
 
     lines.append("")
     with settings_path.open("a", encoding="utf-8", newline="\n") as fh:
