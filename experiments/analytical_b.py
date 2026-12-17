@@ -36,12 +36,21 @@ def syn_loss_delay_model(
     *,
     syn_retries: int = 6,
     initial_rto_s: float = 1.0,
+    linear_timeouts: int = 0,
 ) -> dict[str, Any]:
-    """Expected TCP handshake setup delay under initial SYN loss with exponential backoff (1, 3, 7, 15, ... s)."""
+    """Expected TCP handshake setup delay under initial SYN loss.
+
+    When linear_timeouts=0 (classic RFC 6298), step intervals double: [1, 2, 4, 8, ...] -> [1, 3, 7, 15, ...].
+    When linear_timeouts=4 (verified Linux 6.18.58.1 net.ipv4.tcp_syn_linear_timeouts=4), retries 1..4 stay ~1s
+    (intervals [1, 1, 1, 1, 1, 2] -> cumulative [1, 2, 3, 4, 5, 7 s]).
+    """
     p = min(max(loss_prob, 0.0), 0.999999)
-    # Schedule of cumulative wait time after k lost SYNs (k = 0..syn_retries):
-    # k=0 -> 0s; k=1 -> 1s; k=2 -> 1+2=3s; k=3 -> 1+2+4=7s; etc.
-    backoffs = [initial_rto_s * (2**i) for i in range(syn_retries)]
+    backoffs = []
+    for i in range(syn_retries):
+        if i <= linear_timeouts:
+            backoffs.append(initial_rto_s)
+        else:
+            backoffs.append(initial_rto_s * (2 ** (i - linear_timeouts)))
     cum_delays = [0.0]
     acc = 0.0
     for b in backoffs:
@@ -121,10 +130,11 @@ def print_default_report() -> None:
         )
 
     for name, rtt, loss in (("lab", 0.004, 0.0), ("hostel", 0.030, 0.001), ("mobile", 0.120, 0.02), ("burst_syn_drop", 0.030, 0.10)):
-        syn = syn_loss_delay_model(rtt, loss)
+        syn_rfc = syn_loss_delay_model(rtt, loss, linear_timeouts=0)
+        syn_linux = syn_loss_delay_model(rtt, loss, linear_timeouts=4)
         print(
-            f"[SYN-loss:{name}] E[setup]={syn['expected_setup_ms']} ms, "
-            f"p95={syn['p95_setup_ms']} ms, p99={syn['p99_setup_ms']} ms"
+            f"[SYN-loss:{name}] RFC6298 E[setup]={syn_rfc['expected_setup_ms']} ms (p99={syn_rfc['p99_setup_ms']} ms) | "
+            f"Linux6.18(lin=4) sched={syn_linux['retransmit_schedule_s']} E[setup]={syn_linux['expected_setup_ms']} ms (p99={syn_linux['p99_setup_ms']} ms)"
         )
 
     dp = dead_peer_detection_model()
