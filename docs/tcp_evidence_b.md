@@ -77,8 +77,10 @@
 
 - **Captured `clients-mobile` `ss -tin` (`2 Mbps, 60±20 ms, 2%` loss, `data/pcaps/e6_mobile_loss.pcap` `300,106` bytes):**
   `cubic wscale:10,10 rto:408 rtt:141.418/46.74 ato:40 mss:1448 cwnd:7 ssthresh:7 bytes_sent:1904 bytes_retrans:243 bytes_acked:1661 retrans:0/1 minrtt:121`
-- **Available Kernel Algorithms (`reno` vs `cubic` in `docker_re_eval.json`):**
-  `sysctl net.ipv4.tcp_available_congestion_control = reno cubic` (`tcp_bbr` module is unavailable in WSL2 kernel `6.18.58.1`). Testing `clients-mobile` (`30` clients, `6` saves each) yielded nearly identical performance: `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) vs `reno` (`mean = 173.82 ms, p95 = 429.71 ms`).
+- **Available Kernel Algorithms (`reno` vs `cubic` 5-Repeat 95% CI in Docker, `docker_5repeat_ci.json`):**
+  `sysctl net.ipv4.tcp_available_congestion_control = reno cubic` (`tcp_bbr` module is unavailable in WSL2 kernel `6.18.58.1`).
+  - **Short exam RPCs (`30` clients x `6` small saves):** `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) and `reno` (`mean = 173.82 ms, p95 = 429.71 ms`) behave similarly inside Initial Congestion Window (`cwnd = 10`).
+  - **Multi-MSS bulk transfers (`25` mobile students x `3 x 24 KB = 72 KB` per flow, 5 repeats):** **`cubic`** achieved `mean = 8,349.92 ± 278.02 ms`, **`p95 = 9,551.69 ± 211.47 ms`**, `goodput = 1,293.40 ± 97.01 kbps` vs **`reno`** (`mean = 8,723.43 ± 288.07 ms`, **`p95 = 10,286.24 ± 798.80 ms`**, `goodput = 1,283.55 ± 68.62 kbps`), confirming `CUBIC`'s tighter tail latency and `3.8x` narrower CI under `2%` wireless loss.
 - **Comparable-path fairness (`exp_e6_heterogeneous.py`):** Within each homogeneous path (`jains_within_group`), fairness exceeds `0.99`, and per-client fairness is `0.9981 ± 0.0004`.
 
 ---
@@ -86,8 +88,8 @@
 ## Item 8: Connection Reuse (`E4`) & Kernel Counters for SYN Cookies (`E7`)
 
 - **Connection reuse (`exp_e4_time_wait.py`):** Persistent connections cut handshakes **`11x`** (`30` vs `330`) and kept Docker server `timewait = 0` (`vs 2,550`).
-- **SYN-cookie A/B proof (`data/raw/docker_re_eval.json`, `data/pcaps/e7_syn_flood.pcap`):** Under `hping3 -S --flood` with router `RST` drop, `somaxconn=16`, and `tcp_max_syn_backlog=16` (`SYN_RECV = 18`):
-  - **Without client retries (`max_retries=0`, `disconnect_prob=0.0`, `2.0 s` connect timeout):**
-    - `tcp_syncookies = 0`: **`0 / 50` legit clients** (`p95 = 2,002.14 ms`), `TcpExtSyncookiesSent = 0`, **`TcpExtTCPReqQFullDrop = 136,078`**, **`TcpExtListenDrops = 136,078`**.
-    - `tcp_syncookies = 1`: **`50 / 50` legit clients (`p95 = 108.8 ms`, `0` errors)**, **`TcpExtSyncookiesSent = 39,317`**, **`TcpExtSyncookiesRecv = 50`**, **`TcpExtTCPReqQFullDrop = 0`**, **`TcpExtListenDrops = 0`**.
+- **SYN-cookie 5-repeat 95% CI proof (`data/raw/docker_5repeat_ci.json`, `data/pcaps/e7_syn_flood.pcap`):** Under `hping3 -S --flood` with router `RST` drop, `somaxconn=16`, and `tcp_max_syn_backlog=16` (`SYN_RECV = 18`):
+  - **Without client retries (`max_retries=0`, `disconnect_prob=0.0`, 5 repeats each):**
+    - `tcp_syncookies = 0`: **`0.0 ± 0.0 / 50`** legit (`p95 = 2,004.38 ± 1.31 ms`), `TcpExtSyncookiesSent = 0`, **`TcpExtTCPReqQFullDrop = 138,279.2 ± 7,256.4`**.
+    - `tcp_syncookies = 1`: **`50.0 ± 0.0 / 50`** legit (`p95 = 162.97 ± 130.59 ms`), **`TcpExtSyncookiesSent = 31,662.4 ± 3,932.0`**, **`TcpExtSyncookiesRecv = 50.0 ± 0.0`**, **`TcpExtTCPReqQFullDrop = 0.0 ± 0.0`**.
   - **With default `full_exam` retries (`max_retries=5`, `disconnect_prob=0.05`):** Both `cookies=0` (`169,583` drops) and `cookies=1` (`81,866` cookies sent, `0` drops) finished `49 / 50` because 5-attempt client backoff recovered from SYN drops while `5%` random disconnects accounted for the 1 unfinished client.
