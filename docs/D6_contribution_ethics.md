@@ -12,7 +12,7 @@ This is a **two-member group project**:
 
 | Area | Member A (`areeshabadar-29`) | Member B (`Aleesha-786`) |
 | :--- | :--- | :--- |
-| **Core Modules** | `docs/protocol_spec.md`, `protocol.py`, `store.py`, `session.py`, `limits.py`, `metrics.py`, `server_common.py`, `server_threaded.py` (V1), `server_pool.py` (V2), `server_async.py` (V3), `Dockerfile.server`, `frontend/` | `labnet/` (Docker Compose, `tc netem`/`tbf` profiles, `iptables` NAT router, `check_env.sh`, `verify_profiles.sh`), `loadgen/` (`behaviors.py`, `client.py`, `runner.py`), `experiments/capture.py`, `experiments/process_results.py`, `experiments/record_settings.py` |
+| **Core Modules** | `docs/protocol_spec.md`, `protocol.py`, `store.py`, `session.py`, `limits.py`, `metrics.py`, `server_common.py`, `server_threaded.py` (V1), `server_pool.py` (V2), `server_async.py` (V3), `Dockerfile.server`, `demo_ui/` | `labnet/` (Docker Compose, `tc netem`/`tbf` profiles, `iptables` NAT router, `check_env.sh`, `verify_profiles.sh`), `loadgen/` (`behaviors.py`, `client.py`, `runner.py`), `experiments/capture.py`, `experiments/process_results.py`, `experiments/record_settings.py` |
 | **Experiments & Tests** | `experiments/run_e1_e3_local.py`, `experiments/exp_e5_crash_recovery.py`, `experiments/verify_e5_zero_loss.py`, `experiments/verify_e7_defense.py`, `experiments/docker_*.py` scale/5-repeat CI runners, **21 tests** across `test_protocol.py`, `test_store_and_session.py`, `test_limits_and_metrics.py`, `test_servers_and_crash_recovery.py`, `test_demo_ui.py` | `experiments/exp_e2_start_burst.py` (E2), `experiments/exp_e4_time_wait.py` (E4), `experiments/exp_e6_heterogeneous.py` (E6), `experiments/exp_e7_security.py` (E7 attack), `experiments/exp_e8_tcp_tuning.py` (E8), `experiments/docker_run_all_b.sh`, **6 tests** in `tests/test_member_b.py` |
 | **Analytical & Docs** | `experiments/analytical_a.py` (accept backlog, Little's Law, $M/M/1$ spike), `docs/report_member_a.md`, report unification & PDF (`docs/final_report.md`, `final_report.pdf`), `docs/viva_prep.md`, `Makefile`, `run_all.sh`, `README.md` | `experiments/analytical_b.py` (`TIME_WAIT` ports, SYN-loss setup delay, dead-peer detection), `docs/report_member_b.md`, `docs/tcp_evidence_b.md`, `SETTINGS.md` |
 | **Viva Cross-Explanation** | Prepared to explain all server, protocol, WAL durability, limits, and Member B's `labnet`/`tc`/evidence setup | Prepared to explain all `tc`/NAT/loadgen/evidence work and Member A's framing, idempotency, and durability logic |
@@ -32,6 +32,9 @@ We declare that:
 2. Target-IP validation in `experiments/exp_e7_security.py` enforces loopback/private isolated subnet checks prior to running any attack traffic.
 3. No university server, campus network, or external production system has been or will be targeted.
 
-**Signed:**
-- **Member A:** `Areesha Badar (areeshabadar-29)` — Date: `2026-12-17`
-- **Member B:** `Aleesha Nasir (Aleesha-786)` — Date: `2026-12-17`
+| Member | Full Name | GitHub Handle | Digital Sign-Off | Date |
+| :--- | :--- | :--- | :--- | :---: |
+| **Member A** | Areesha Badar | `@areeshabadar-29` | `/s/ Areesha Badar` | `2026-12-17` |
+| **Member B** | Aleesha Nasir | `@Aleesha-786` | `/s/ Aleesha Nasir` | `2026-12-17` |
+
+*(If submitting printed hardcopy, both members physically sign alongside the `/s/` attestation block above.)*
