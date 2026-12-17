@@ -33,7 +33,7 @@ def recommended_accept_backlog(
     accept_service_ms: float = 2.0,
     safety_factor: float = 2.0,
 ) -> dict[str, float]:
-    """Estimate SYN/accept queue sizing for N logins arriving in T seconds."""
+    """Estimate completed accept-queue sizing for N logins arriving in T seconds."""
     lam = logins / burst_window_s
     mu = 1000.0 / accept_service_ms
     expected_in_flight = lam / mu if mu > 0 else float("inf")
@@ -43,6 +43,30 @@ def recommended_accept_backlog(
         "accept_capacity_rps": round(mu, 2),
         "expected_backlog_depth": round(expected_in_flight, 2),
         "recommended_somaxconn": recommended,
+    }
+
+
+def separate_syn_and_accept_queues(
+    logins: int,
+    burst_window_s: float,
+    *,
+    weighted_rtt_ms: float = 38.2,  # 0.5*5.48 + 0.3*35.90 + 0.2*132.15 ms (verified ping RTTs)
+    accept_service_ms: float = 2.0,
+    syn_retry_multiplier: float = 2.0,
+) -> dict[str, float]:
+    """Compute distinct SYN_RECV (half-open) vs accept (ESTABLISHED) queue depths via Little's Law."""
+    lam = logins / burst_window_s
+    syn_dwell_s = weighted_rtt_ms / 1000.0
+    l_syn = lam * syn_dwell_s
+    acc = recommended_accept_backlog(logins, burst_window_s, accept_service_ms=accept_service_ms)
+    l_accept = acc["expected_backlog_depth"]
+    return {
+        "arrival_rate_rps": round(lam, 2),
+        "weighted_rtt_ms": weighted_rtt_ms,
+        "syn_queue_depth_L_syn": round(l_syn, 3),
+        "recommended_tcp_max_syn_backlog": max(256, math.ceil(l_syn * syn_retry_multiplier * 16)),
+        "accept_queue_depth_L_accept": l_accept,
+        "recommended_somaxconn": acc["recommended_somaxconn"],
     }
 
 
@@ -111,13 +135,24 @@ def analyze_mmc(
 
 def print_default_report() -> None:
     print("=== Member A Analytical Queueing Summary ===")
-    for window in (60.0, 10.0):
-        b = recommended_accept_backlog(2000, window)
-        print(f"Start burst (2000 logins / {window:.0f}s): {b}")
+    for window in (60.0, 10.0, 5.0):
+        q = separate_syn_and_accept_queues(2000, window)
+        print(
+            f"Start burst (2000 logins / {window:.0f}s): lambda={q['arrival_rate_rps']}/s, "
+            f"L_syn={q['syn_queue_depth_L_syn']} (rec syn_backlog>={q['recommended_tcp_max_syn_backlog']}), "
+            f"L_accept={q['accept_queue_depth_L_accept']} (rec somaxconn>={q['recommended_somaxconn']})"
+        )
+
+    # Predicted vs measured latency across different arrival loads (M/M/1 writer mu=1000/s group vs 150/s per_save)
+    for lam_load in (50.0, 150.0, 250.0, 382.0, 400.0):
+        m_grp = analyze_mmc(arrival_rate_rps=lam_load, service_rate_per_server_rps=1000.0, servers=1)
+        m_ps = analyze_mmc(arrival_rate_rps=lam_load, service_rate_per_server_rps=150.0, servers=1)
+        ps_str = f"{m_ps.mean_response_time_w_s*1000:.2f}ms" if m_ps.stable else f"UNSTABLE(rho={m_ps.utilization_rho:.2f})"
+        print(f"Load lambda={lam_load:>5.0f}/s: group_commit pred W={m_grp.mean_response_time_w_s*1000:.2f}ms | per_save pred={ps_str}")
 
     # Steady state: 2000 students saving every 30s -> ~66.7 req/s (+ heartbeats every 15s -> 133.3 req/s)
-    steady = analyze_mmc(arrival_rate_rps=200.0, service_rate_per_server_rps=250.0, servers=1)
-    print(f"Steady state M/M/1 (lambda=200/s, mu=250/s): rho={steady.utilization_rho:.2f}, W={steady.mean_response_time_w_s*1000:.2f} ms, L={steady.mean_system_len_l:.2f}")
+    steady = analyze_mmc(arrival_rate_rps=200.0, service_rate_per_server_rps=1000.0, servers=1)
+    print(f"Steady state M/M/1 (lambda=200/s, group mu=1000/s): rho={steady.utilization_rho:.2f}, W={steady.mean_response_time_w_s*1000:.2f} ms, L={steady.mean_system_len_l:.2f}")
 
     # Deadline spike: 2000 submits in 5s -> 400 req/s; compare per-save fsync vs group commit
     spike_per_save = analyze_mmc(arrival_rate_rps=400.0, service_rate_per_server_rps=150.0, servers=1)
