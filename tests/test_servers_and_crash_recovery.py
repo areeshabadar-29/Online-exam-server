@@ -133,15 +133,22 @@ def test_v2_pool_queue_saturation_returns_busy(tmp_path: Path) -> None:
     port = srv.start()
     conns: list[socket.socket] = []
     try:
-        # Hold worker 1 + queue slot 1 with idle connections.
-        for i in range(2):
-            c = socket.create_connection(("127.0.0.1", port), timeout=2.0)
-            write_frame(c, {"type": "LOGIN", "seq": 1, "student_id": f"hold-{i}", "exam_id": "E1"})
-            conns.append(c)
-        time.sleep(0.1)
+        # Step 1: c0 enters worker 0; wait for its LOGIN ACK so we know worker 0
+        # has deterministically dequeued c0 and is now holding the sole worker slot.
+        c0 = socket.create_connection(("127.0.0.1", port), timeout=3.0)
+        write_frame(c0, {"type": "LOGIN", "seq": 1, "student_id": "hold-0", "exam_id": "E1"})
+        ack0 = read_frame(c0)
+        assert ack0 is not None and ack0["ok"] is True
+        conns.append(c0)
 
-        # 3rd connection overflows pool_size=1 + queue_capacity=1.
-        c3 = socket.create_connection(("127.0.0.1", port), timeout=2.0)
+        # Step 2: c1 fills the single pending queue slot (queue_capacity=1).
+        c1 = socket.create_connection(("127.0.0.1", port), timeout=3.0)
+        write_frame(c1, {"type": "LOGIN", "seq": 1, "student_id": "hold-1", "exam_id": "E1"})
+        conns.append(c1)
+        time.sleep(0.05)
+
+        # Step 3: 3rd connection overflows pool_size=1 + queue_capacity=1 -> immediate BUSY.
+        c3 = socket.create_connection(("127.0.0.1", port), timeout=3.0)
         conns.append(c3)
         resp = read_frame(c3)
         assert resp is not None
