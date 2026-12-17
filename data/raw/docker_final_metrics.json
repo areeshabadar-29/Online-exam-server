@@ -1,0 +1,98 @@
+{
+  "e1_live_ps": [
+    {
+      "server": "server_threaded.py",
+      "target_clients": 100,
+      "peak_estab_sockets": 11,
+      "peak_rss_mb": 43.09,
+      "peak_fds": 208,
+      "peak_threads": 16
+    },
+    {
+      "server": "server_threaded.py",
+      "target_clients": 500,
+      "peak_estab_sockets": 370,
+      "peak_rss_mb": 214.7,
+      "peak_fds": 2390,
+      "peak_threads": 408
+    },
+    {
+      "server": "server_pool.py",
+      "target_clients": 100,
+      "peak_estab_sockets": 1,
+      "peak_rss_mb": 39.04,
+      "peak_fds": 137,
+      "peak_threads": 67
+    },
+    {
+      "server": "server_pool.py",
+      "target_clients": 500,
+      "peak_estab_sockets": 331,
+      "peak_rss_mb": 42.38,
+      "peak_fds": 475,
+      "peak_threads": 67
+    },
+    {
+      "server": "server_async.py",
+      "target_clients": 100,
+      "peak_estab_sockets": 9,
+      "peak_rss_mb": 35.37,
+      "peak_fds": 106,
+      "peak_threads": 52
+    },
+    {
+      "server": "server_async.py",
+      "target_clients": 500,
+      "peak_estab_sockets": 455,
+      "peak_rss_mb": 141.86,
+      "peak_fds": 1239,
+      "peak_threads": 848
+    },
+    {
+      "server": "server_async.py",
+      "target_clients": 1000,
+      "peak_estab_sockets": 1000,
+      "peak_rss_mb": 220.78,
+      "peak_fds": 2582,
+      "peak_threads": 1026
+    },
+    {
+      "server": "server_async.py",
+      "target_clients": 2000,
+      "peak_estab_sockets": 1000,
+      "peak_rss_mb": 218.74,
+      "peak_fds": 2802,
+      "peak_threads": 1026
+    }
+  ],
+  "e7_syn_flood_rst_dropped": [
+    {
+      "tcp_syncookies": 0,
+      "legit_completed": 40,
+      "legit_total": 40,
+      "legit_errors": 0,
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 0,
+        "TcpExtSyncookiesRecv": 0,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 0,
+        "TcpExtTCPReqQFullDrop": 0
+      },
+      "ss_during": "Total: 6\nTCP:   3046 (estab 0, closed 3044, orphaned 0, timewait 3029)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV_COUNT:1"
+    },
+    {
+      "tcp_syncookies": 1,
+      "legit_completed": 40,
+      "legit_total": 40,
+      "legit_errors": 0,
+      "nstat_deltas": {
+        "TcpExtSyncookiesSent": 0,
+        "TcpExtSyncookiesRecv": 0,
+        "TcpExtListenOverflows": 0,
+        "TcpExtListenDrops": 0,
+        "TcpExtTCPReqQFullDrop": 0
+      },
+      "ss_during": "Total: 6\nTCP:   3046 (estab 0, closed 3044, orphaned 0, timewait 3029)\n\nTransport Total     IP        IPv6\nRAW\t  0         0         0        \nUDP\t  1         1         0        \nTCP\t  2         2         0        \nINET\t  3         3         0        \nFRAG\t  0         0         0        \n\nSYN_RECV_COUNT:1"
+    }
+  ]
+}

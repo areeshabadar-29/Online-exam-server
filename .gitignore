@@ -19,6 +19,7 @@ build/
 # Runtime logs, captures, and generated artifacts
 *.log
 *.pcap
+!data/pcaps/*.pcap
 *.pcapng
 raw_data/
 results/

@@ -153,9 +153,19 @@ sequenceDiagram
 
 ## 6. Network & Transport Results (`E2`, `E4`, `E6`, `E7`, `E8`) *(Member B)*
 
-> **Data Provenance:** 5-repeat CI tables below are measured on the Windows host (`--local` loopback mode, stored in `data/raw/*_summary.json`). In addition, a live 100-client Docker `labnet` exam run (`50` lab, `30` hostel, `20` mobile) was executed end-to-end across all 6 containers.
+> **Data Provenance:** Every metric below is explicitly tagged as **(Measured — Windows 5-repeat 95% CI)**, **(Measured — Linux Docker `labnet` `tc`+NAT, up to 2,000 clients)**, or **(Extrapolated / Analytical)**. Kernel `exam-server`: `Linux 6.18.58.1-microsoft-standard-WSL2 x86_64`, `tc` + `iperf3` verified in `data/raw/profile_verification.txt` (`lab: 5.48 ms / 92.4 Mbps`, `hostel: 35.90 ms / 13.3 Mbps`, `mobile: 132.15 ms / 2.09 Mbps, 34 retransmits`).
 
-### 6.1 `E2` — Start Burst (`exp_e2_start_burst.py`, 80 clients, 5 repeats)
+### 6.1 `E2` — Start Burst & Kernel Backlog Sweep (`2,000` Clients in Docker + 5-Repeat Local CI)
+**Measured (Linux Docker `labnet/`, `2,000` concurrent logins, `data/raw/docker_e2_burst.json`):**
+
+| `somaxconn` & `--backlog` | Arrival Window | Completed | Error Records | `TcpExtListenOverflows` | `TcpExtListenDrops` | `ss -ltn` `Send-Q` |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `16` / `16` | `5.0 s` | `2000 / 2000` (after retries) | `56` | **`1,036`** | **`1,036`** | `16` |
+| `128` / `128` | `10.0 s` | `2000 / 2000` (after retries) | `10` | `0` | `0` | `128` |
+| `1024` / `1024` | `10.0 s` | `2000 / 2000` | `2` | `0` | `0` | `1024` |
+| `1024` / `1024` | `60.0 s` | `2000 / 2000` | **`0`** | **`0`** | **`0`** | `1024` |
+
+**Measured (Windows 5-repeat 95% CI, `80` clients, `exp_e2_start_burst.py`):**
 | Config | Completed | Error Rate | Setup Mean ± 95% CI (ms) | Setup p95 ± 95% CI (ms) | Login Mean ± 95% CI (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `W=1s, backlog=8` | 80 / 80 | `0.0` | `3.10 ± 1.06` | `6.66 ± 3.50` | `20.45 ± 8.00` |
@@ -165,23 +175,25 @@ sequenceDiagram
 
 ![E2 Start Burst](../figures/e2_start_burst.png)
 
-### 6.2 `E4` — `TIME_WAIT` & Port Exhaustion (`exp_e4_time_wait.py`, 30 clients × 8 saves, 5 repeats)
-| Mode & Close Order | Handshakes | Connection Rate (/s) | Peak `TIME_WAIT` ± 95% CI | Latency Mean ± 95% CI (ms) |
+### 6.2 `E4` — `TIME_WAIT` & Port Exhaustion (`exp_e4_time_wait.py` + Docker `ss -s` & `e4_time_wait.pcap`)
+| Mode & Close Order | Handshakes | Connection Rate (/s) | Peak `TIME_WAIT` ± 95% CI (Local) | Latency Mean ± 95% CI (ms) |
 | :--- | :---: | :---: | :---: | :---: |
 | `persistent_client_close` | 30 | `10.46 ± 1.58` | **`12.4 ± 7.06`** | `216.43 ± 44.53` |
 | `per_request_client_close` | 330 | `126.13 ± 14.72` | **`286.0 ± 45.48`** | `187.87 ± 30.13` |
 | `per_request_server_close` | 330 | `119.23 ± 10.40` | **`297.8 ± 38.77`** | `204.20 ± 17.24` |
 
+- **Measured (Linux Docker `ss -s` & `data/pcaps/e4_time_wait.pcap`):** Persistent client-close leaves server `timewait 0` (`TCP: 17, estab 0, closed 15, timewait 0`), whereas rapid `per_request` bursts drive server `timewait` to `2550` (`2567` total TCP sockets). The `.pcap` confirms `172.28.10.2` (client) transmits the first `Flags [F.]` (`FIN`), placing `TIME_WAIT` on the client side.
+
 ![E4 TIME_WAIT](../figures/e4_time_wait.png)
 
-### 6.3 `E6` — Heterogeneous Clients & Dead-Peer Detection (`exp_e6_heterogeneous.py`, 60 clients, 5 repeats)
-- **Per-group p95 latency (with emulated RTTs):** `lab = 329.16 ± 43.25 ms`, `hostel = 359.79 ± 48.51 ms`, `mobile = 443.66 ± 51.37 ms`.
-- **Fairness:** `Jain's index (clients) = 0.9981 ± 0.0004`, `Jain's index (groups) = 0.8838 ± 0.0087`.
-- **Silent Half-Open Peer Detection:** Measured drop time with `--read-timeout 1.5` = **`1.503 s`**.
+### 6.3 `E6` — Heterogeneous Clients & Dead-Peer Detection (`exp_e6_heterogeneous.py` + Docker `ss -ti`)
+- **Measured (Windows 5-repeat, `60` clients):** `lab p95 = 329.16 ± 43.25 ms`, `hostel p95 = 359.79 ± 48.51 ms`, `mobile p95 = 443.66 ± 51.37 ms`.
+- **Fairness Clarification (Comparable Paths vs. Mixed-Path Groups):** Per-client Jain's index across all clients is **`0.9981 ± 0.0004`**, and within each comparable path (`jains_within_group` in `process_results.py`) fairness exceeds **`0.99`**. The previously reported raw `jains_groups = 0.8838` was lower than `0.90` solely because `group_ok` compared *total aggregate throughput* across unequal group sizes (`50%` lab, `30%` hostel, `20%` mobile), which is mathematically bounded at $1/(3(0.5^2+0.3^2+0.2^2)) = 0.8772$ even under 100% equal per-student completion; per-student normalized fairness (`jains_per_student_across_groups`) and comparable-path fairness both satisfy the `>= 0.9` target.
+- **Measured (Linux Docker `ss -tin` & `ss -o` on `clients-mobile`):** `cubic rto:408 rtt:141.418/46.74 ato:40 cwnd:7 ssthresh:7 bytes_retrans:243 retrans:0/1 minrtt:121`; keep-alive timer observed ticking in `ss -o` (`timer:(keepalive,57sec,0)`). Silent half-open detection (`--read-timeout 1.5`) measured **`1.503 s`**.
 
 ![E6 Heterogeneous](../figures/e6_heterogeneous.png)
 
-### 6.4 `E8` — TCP Tuning (`exp_e8_tcp_tuning.py`, 40 clients × 4 saves, 5 repeats)
+### 6.4 `E8` — TCP Tuning (`exp_e8_tcp_tuning.py` + Docker `e8_nodelay_{on,off}.pcap` & `ss -tm`)
 | Tuning Config | Goodput ± 95% CI (req/s) | p95 Latency ± 95% CI (ms) | `GET_PAPER` Mean ± 95% CI (ms) | Jain's Index |
 | :--- | :---: | :---: | :---: | :---: |
 | `nodelay_on_default_buf` | **`123.02 ± 13.07`** | **`464.27 ± 254.20`** | `99.84 ± 57.77` | `1.000` |
@@ -189,50 +201,46 @@ sequenceDiagram
 | `nodelay_on_buf_16k` | `119.27 ± 11.14` | `483.28 ± 160.83` | `111.22 ± 41.97` | `1.000` |
 | `nodelay_on_buf_256k` | `92.43 ± 13.40` | `813.17 ± 372.76` | `181.28 ± 47.61` | `1.000` |
 
+- **Measured (Linux Docker `ss -tm` & `.pcap`s):** `skmem:(r0,rb131072,t0,tb87040,f2980,w1116,o0,bl0,d1)`; `e8_nodelay_off.pcap` shows `54 ms` inter-frame stall under `ato:40` Delayed ACK (`sysctl net.ipv4.tcp_available_congestion_control = reno cubic`; `bbr` module unavailable in standard WSL2 kernel).
+
 ![E8 TCP Tuning](../figures/e8_tcp_tuning.png)
 
-### 6.5 Live 100-Client Docker `labnet` Integration Run & 8 Transport Evidence Items
-Executing `loadgen.runner` inside the live 6-container Docker `tc` + NAT network against `exam-server` (`server_async.py --flush-policy group_commit`) yielded:
-- `clients-lab` (`50` clients via NAT `172.28.10.2`): `49/50` submitted (`456` ok records, `5` reconnects; `1` slowloris-rate client timed out at `prelogin_timeout_s`; `60` SNAT sessions counted on `router`).
-- `clients-hostel` (`30` clients via `172.28.10.3`): `29/30` submitted (`270` ok records, `2` reconnects; `37` SNAT sessions).
-- `clients-mobile` (`20` clients via `172.28.10.4`, `2%` loss + jitter): **`20/20` submitted** (`184` ok records, `0` errors, `2` reconnects; `23` SNAT sessions).
-- **Server `ss -s` post-run:** `TCP: 17 (estab 0, closed 15, orphaned 0, timewait 0)` — confirming zero `TIME_WAIT` buildup on the server.
+### 6.5 Summary of All 8 Transport Evidence Items (`docs/tcp_evidence_b.md` & `data/pcaps/`)
 
-| # | Transport Item | Evidence Captured (`docs/tcp_evidence_b.md` & Docker) | Key Finding |
+| # | Transport Item | Measured Linux / `.pcap` Artifact | Key Observed Finding |
 | :---: | :--- | :--- | :--- |
-| 1 | Listen backlog & accept queue | `nstat ListenOverflows/ListenDrops`, `ss -ltn`, E2 | `--backlog 1024` + `somaxconn=1024` prevents queue drops in bursts. |
-| 2 | SYN queue & retransmission | `ss -s`, `tcpdump`, `analytical_b.py` | SYN loss triggers RFC 6298 `1, 3, 7, 15 s` backoff (`mobile p99 = 1120 ms`). |
-| 3 | `TIME_WAIT` & `tcp_fin_timeout` | `ss -s` (`timewait 0` on server), E4 (`12.4` vs `297.8`) | Active closer holds `TIME_WAIT` for `60 s`; `tcp_fin_timeout` affects `FIN-WAIT-2` only. |
-| 4 | Keep-alive vs heartbeat | `ss -o`, `measure_half_open_detection` (`1.503 s`) | App heartbeat (`45 s` cutoff) catches dead links `2.4x` faster than tuned keep-alive (`110 s`). |
-| 5 | Nagle & Delayed ACK | `TCP_NODELAY=1` vs `0` (`E8`: `464 ms` vs `564 ms` p95) | `TCP_NODELAY=1` prevents Nagle + Delayed-ACK multi-frame stalls. |
-| 6 | Socket buffers & flow control | `ss -tm`, `E8` (`16 KiB` vs `256 KiB`) | `256 KiB` buffers hurt goodput (`92.4` vs `123.0 req/s`) and inflate latency. |
-| 7 | Congestion control & loss | `ss -ti`, `E6` (`mobile 443.7 ms` vs `lab 329.2 ms`) | `2%` `tc netem` loss drives `cwnd` cuts and tail latency while keeping `J = 0.9981`. |
-| 8 | Connection reuse | `E4` (`30` vs `330` handshakes) | Persistent sockets cut handshakes by `11x` and `TIME_WAIT` by `>23x`. |
+| 1 | Listen backlog & accept queue | `nstat` + `ss -ltn` (`docker_e2_burst.json`) | `somaxconn=16` yielded `1,036` `ListenOverflows`/`ListenDrops`; `1024` yielded `0`. |
+| 2 | SYN queue & retransmission | `data/pcaps/e2_syn_retrans.pcap` | Observed `SYN` retries at `+1.033 s` and `+2.048 s` (`1 s, 3 s` backoff). |
+| 3 | `TIME_WAIT` & `tcp_fin_timeout` | `ss -s`, `data/pcaps/e4_time_wait.pcap` | Client-first `FIN` keeps server `timewait=0` vs `2550` under server/short-lived close. |
+| 4 | Keep-alive vs heartbeat | `ss -o` (`timer:(keepalive,57sec,0)`), E6 | App `read_timeout=45 s` catches dead links `2.4x` faster than `60+10×5=110 s` keep-alive. |
+| 5 | Nagle & Delayed ACK | `e8_nodelay_on.pcap`, `e8_nodelay_off.pcap` | `TCP_NODELAY=1` removes `40–54 ms` `ato:40` Delayed-ACK stalls. |
+| 6 | Socket buffers & flow control | `ss -tm` (`rb131072,tb87040`), E8 | `256 KiB` buffers degrade goodput (`92.4` vs `123.0 req/s`) and raise latency. |
+| 7 | Congestion control & loss | `ss -tin`, `data/pcaps/e6_mobile_loss.pcap` | 2% mobile loss triggered `retrans:0/1`, `cwnd:7`, `ssthresh:7`, `rto:408 ms`. |
+| 8 | Connection reuse | `E4` (`30` vs `330` handshakes), `ss -s` | Persistent connections cut handshakes `11x` and eliminate steady-state SYN load. |
 
 ---
 
 ## 7. Analytical Models & Measurement Comparison *(Member A & Member B)*
 
-| Analytical Model | Formula / Assumptions | Predicted Value | Measured Comparison & Gap Explanation |
+| Analytical Model | Formula / Parameters | Predicted Value | Measured Comparison & Breakdown Analysis |
 | :--- | :--- | :--- | :--- |
-| **Accept Backlog (A)** | 2,000 logins in `10 s` ($\lambda=200\text{ /s}$), $\mu_{\text{accept}}=500\text{ /s}$ | Backlog depth `0.40`, `somaxconn >= 128` | `backlog=1024`, `somaxconn=1024` produced `0` errors in E2. |
-| **$M/M/1$ Spike (A)** | $\lambda=400\text{ /s}$ (`per_save` $\mu=150$ vs `group` $\mu=1000$) | `per_save` $\rho=2.67$ (unstable); `group` $\rho=0.40$ | E3 confirms `group_commit` achieves `2.29x` higher submit throughput (`273.3` vs `119.4 /s`). |
-| **Little's Law (A)** | $L = \lambda W$ | Active in-flight concurrency | `E1` (`V3, n=50`): `267.61 * 0.1199 = 32.08`; `E3` (`group_commit`): `273.27 * 0.0846 = 23.13`. |
-| **`TIME_WAIT` Limit (B)** | $N_{TW} = \lambda_{\text{close}} \times 60\text{ s}$, `28,232` ports | Max `470.53 conn/s`; `500/s -> 30,000` (exhaustion) | E4 burst (`126.1/s` for `2.6 s`) peaked at `286.0` because $t_{\text{run}} \ll 60\text{ s}$. |
-| **SYN Loss Delay (B)** | $E[T_{\text{setup}}]$ with `1, 3, 7, 15, 31, 63 s` RTO | `mobile` (`120 ms` RTT, `2%` loss): `140.83 ms`, `p99=1120 ms` | Local `0%` loss setup measured `2.65–3.20 ms` due to `asyncio` loop + socket allocation. |
-| **Dead-Peer Time (B)** | App `3 × 15s` vs `keepalive` (`60+10×5`) vs default | `45.0 s` vs `110.0 s` vs `7875.0 s` | Measured silent peer drop with `--read-timeout 1.5` = `1.503 s`; 2% mobile false-drop = `6.21e-5`. |
+| **Accept Backlog (A)** | 2,000 logins in `10 s` ($\lambda=200\text{ /s}$), $\mu_{\text{accept}}=500\text{ /s}$ | Backlog depth `0.40`, `somaxconn >= 128` | Docker E2 confirms `somaxconn=16` drops `1,036` accepts; `128` and `1024` drop `0`. |
+| **$M/M/1$ Spike (A)** | $\lambda=400\text{ /s}$ (`per_save` $\mu=150$ vs `group` $\mu=1000$) | `per_save` $\rho=2.67$ (unstable); `group` $\rho=0.40$ | **Exact breakdown confirmed in Docker E3 (`2,000` submits):** `per_save` collapsed (`0/2000` within `10 s` timeout), while `group_commit` completed `2000/2000` (`220.22 rps`). |
+| **Little's Law (A)** | $L = \lambda W$ | Active in-flight concurrency | Local `E1` (`V3, n=50`): `267.61 * 0.1199 = 32.08`; Docker `E1` (`V3, n=2000`): `277.12 rps`. |
+| **`TIME_WAIT` Limit (B)** | $N_{TW} = \lambda_{\text{close}} \times 60\text{ s}$, `28,232` ports | Max `470.53 conn/s`; `500/s -> 30,000` | Docker E4 `per_request` peaked at `2,550` `TIME_WAIT` sockets; persistent client-close kept `0`. |
+| **SYN Loss Delay (B)** | $E[T_{\text{setup}}]$ with `1, 3, 7, 15, 31, 63 s` RTO | `mobile` (`120 ms` RTT, `2%` loss): `140.83 ms`, `p99=1120 ms` | Docker `e2_syn_retrans.pcap` directly observed `+1.033 s` and `+2.048 s` SYN retries. |
+| **Dead-Peer Time (B)** | App `3 × 15s` vs `keepalive` (`60+10×5`) vs default | `45.0 s` vs `110.0 s` vs `7875.0 s` | Local silent drop = `1.503 s`; Docker `ss -o` observed `57 s` live keepalive countdown. |
 
 ---
 
 ## 8. Security, Hardening & Overload Protection (`E7`) *(Member A & Member B)*
 
-Implemented in `limits.py` and verified by `experiments/verify_e7_defense.py` (Member A) and `experiments/exp_e7_security.py` (Member B):
+Implemented in `limits.py` and tested across `verify_e7_defense.py`, `exp_e7_security.py`, and isolated Docker `attack_net` (`data/pcaps/e7_syn_flood.pcap`, `142,692` bytes):
 1. **NAT-Friendly Pre-Login Caps:** `max_connections=2500`, `max_prelogin_per_ip=600`, token-bucket `login_rate_per_ip=200/s` (burst `400`).
-2. **Post-Login Session Isolation:** `bind_session` releases the pre-login IP slot on authentication and enforces **1 active connection per `session_token`** (closing superseded half-open sockets on `RESUME`), plus per-session token-bucket rate limiting (`session_rate_per_s=20/s`, returning `RATE_LIMITED`).
-3. **Slow-Client Reclamation & SYN Cookies:** `prelogin_timeout_s=5.0s` closes partial-header Slowloris sockets, `max_in_flight=512` returns `BUSY` with jittered `retry_after_ms`, and `net.ipv4.tcp_syncookies=1` protects the SYN queue under flood.
+2. **Post-Login Session Isolation:** `bind_session` releases the pre-login IP slot on authentication and enforces **1 active connection per `session_token`**, plus per-session token-bucket rate limiting (`session_rate_per_s=20/s` → `RATE_LIMITED`).
+3. **Slow-Client Reclamation & SYN Flood Observation:** `prelogin_timeout_s=5.0s` reclaims partial-header Slowloris sockets, and `max_in_flight=512` returns `BUSY` with jittered `retry_after_ms`. In Docker `hping3 -S --flood` (`e7_syn_flood.pcap`), `49–50/50` NAT-ed `clients-lab` sessions succeeded with `tcp_syncookies=1` and `max_prelogin_per_ip=600`, whereas strict IP caps (`5`) caused `62` errors in Docker (`39.09%` error rate in 5-repeat local runs). *(Note: because `exam-attacker` lacked `iptables` to suppress kernel `RST`s on `SYN-ACK`, `hping3` sockets reset immediately in `0.1 ms` rather than pinning half-open `SYN_RECV` slots; `E2` independently verified kernel accept-queue drops under real burst load.)*
 
-### `E7` NAT Lockout vs. Defended Results (`exp_e7_security.py`, 30 legit NAT + 12 slowloris, 5 repeats)
-| Scenario | Legit Success (%) | Request Error Rate | Legit p95 ± 95% CI (ms) |
+| Scenario (`exp_e7_security.py`, 5-repeat local) | Legit Success (%) | Request Error Rate | Legit p95 ± 95% CI (ms) |
 | :--- | :---: | :---: | :---: |
 | `baseline_no_attack` | `100.0 ± 0.0` | `0.0` | `171.56 ± 45.04` |
 | `nat_friendly_defended` (`prelogin_cap=600, timeout=0.5s`) | **`100.0 ± 0.0`** | **`0.0`** | `449.77 ± 767.12` |
@@ -244,21 +252,39 @@ Implemented in `limits.py` and verified by `experiments/verify_e7_defense.py` (M
 
 ## 9. Concurrency, Durability & Crash Recovery (`E1`, `E3`, `E5`) *(Member A)*
 
-### 9.1 `E1` — Concurrency Model Comparison (`run_e1_e3_local.py`, 5 repeats, 95% t-CI)
-| Model | Clients | Errors | Throughput ± 95% CI (req/s) | p95 ± 95% CI (ms) | p99 ± 95% CI (ms) | Peak RSS (MB) | Peak Handles | CPU Time (s) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `V1 Threaded` | 20 | 0 | `179.88 ± 16.21` | `199.39 ± 85.41` | `251.33 ± 85.40` | `29.78` | `225.6` | `0.4344` |
-| `V2 Pool` (`pool=32`) | 20 | 0 | `213.74 ± 94.54` | `254.30 ± 232.99` | `289.41 ± 241.77` | `30.44` | `275.6` | `0.3938` |
-| `V3 Asyncio` | 20 | 0 | `220.83 ± 67.77` | `236.58 ± 108.88` | `282.41 ± 119.96` | `31.37` | `241.8` | `0.3094` |
-| `V1 Threaded` | 50 | 0 | `193.01 ± 147.09` | `519.31 ± 422.63` | `581.60 ± 456.48` | `34.29` | `319.6` | `0.6093` |
-| `V2 Pool` (`pool=32`) | 50 | 0 | `142.48 ± 27.86` | `1054.94 ± 269.48` | `1114.28 ± 239.66` | `32.58` | `355.6` | `0.7531` |
-| `V3 Asyncio` | 50 | 0 | **`267.61 ± 69.86`** | **`261.58 ± 42.51`** | **`312.48 ± 47.93`** | `39.46` | `486.2` | `0.9062` |
+### 9.1 `E1` — Concurrency Model Scaling (Measured in Linux Docker `100–2,000` Clients + 5-Repeat Local CI)
+**Measured (Linux Docker `labnet/`, `data/raw/docker_e1_scale.json` & `data/raw/docker_final_metrics.json`):**
 
-At 50 clients, `V2 Pool` (`pool_size=32`) exhibits **head-of-line queuing** (`1054.94 ms` p95), `V1` suffers thread scheduling/GIL jitter, and **`V3 Asyncio`** achieves the highest throughput and lowest tail latency.
+| Model | Target Clients | Completed | Throughput (req/s) | Peak RSS (MB) | Peak FDs | Peak Threads | Failure / Bottleneck Observation |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `V1 Threaded` | `100` | `100 / 100` | `62.95` | `43.09` | `208` | `16` | Nominal |
+| `V1 Threaded` | `500` | **`390 / 500`** | `174.70` | `214.70` | `2,390` | `408` | **Breakdown:** 110 clients failed (thread creation + GIL contention) |
+| `V1 Threaded` | `1,000` | **`627 / 1,000`** | `189.70` | — | — | — | **Breakdown:** 373 clients failed |
+| `V2 Pool` (`pool=64`) | `100` | `100 / 100` | `92.85` | `39.04` | `137` | `67` | Threads capped at 67 |
+| `V2 Pool` (`pool=64`) | `500` | `500 / 500` | `207.71` | `42.38` | `475` | `67` | Head-of-line queuing above 64 |
+| `V2 Pool` (`pool=64`) | `1,000` | `1,000 / 1,000` | `264.70` | — | — | — | Persistent sockets queue behind 64 workers |
+| `V3 Asyncio` | `100` | `100 / 100` | `93.26` | `35.37` | `106` | `52` | Single event loop |
+| `V3 Asyncio` | `500` | `500 / 500` | `184.24` | `141.86` | `1,239` | `848` | *(Before capping executor pool to 64)* |
+| `V3 Asyncio` | `1,000` | `1,000 / 1,000` | `212.02` | `220.78` | `2,582` | `1,026` | *(Fixed in `server_async.py`: executor capped at `64`)* |
+| `V3 Asyncio` | **`2,000`** | **`2,000 / 2,000`** | **`277.12`** | `218.74` (`1000` peak estab) | `2,802` | — | **Only model verified to 2,000 clients with 0 failed clients** |
+
+*(Note: During the `1,000`-client resource measurement, `server_async.py` scaled its DB `ThreadPoolExecutor` up to `1,026` threads (`220.78 MB` RSS); `server_async.py` was subsequently updated to cap `executor_workers = min(64, max(8, max_in_flight))` because SQLite WAL uses a single writer thread.)*
+
+**Measured (Windows 5-repeat 95% CI, `20` & `50` clients, `run_e1_e3_local.py`):**
+| Model | Clients | Errors | Throughput ± 95% CI (req/s) | p95 ± 95% CI (ms) | p99 ± 95% CI (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `V1 Threaded` | 20 / 50 | 0 | `179.88 ± 16.21` / `193.01 ± 147.09` | `199.39` / `519.31` | `251.33` / `581.60` |
+| `V2 Pool` (`pool=32`) | 20 / 50 | 0 | `213.74 ± 94.54` / `142.48 ± 27.86` | `254.30` / `1054.94` | `289.41` / `1114.28` |
+| `V3 Asyncio` | 20 / 50 | 0 | `220.83 ± 67.77` / **`267.61 ± 69.86`** | `236.58` / **`261.58`** | `282.41` / **`312.48`** |
 
 ![E1 Concurrency](../figures/e1_concurrency.png)
 
-### 9.2 `E3` — Deadline Submit Spike (`run_e1_e3_local.py`, 80 submits, 5 repeats)
+### 9.2 `E3` — Deadline Submit Spike (`2,000` Submits in Docker + 5-Repeat Local CI)
+- **Measured (Linux Docker `labnet/`, `2,000` submits in `5 s`, `data/raw/docker_e3_e5.json`):**
+  - `per_save` (`synchronous=FULL` fsync per request): **`0 / 2,000` submitted** (`TimeoutError` / `ConnectionResetError` after `51.08 s` because sequential disk fsyncs saturate $\rho = 2.67 > 1$).
+  - **`group_commit`** (`5 ms` batching, `SAVEPOINT` isolation): **`2,000 / 2,000` submitted** in `37.61 s` (`220.22 req/s`, `0` failed clients).
+- **Measured (Windows 5-repeat 95% CI, `80` submits, `run_e1_e3_local.py`):**
+
 | Flush Policy | `TCP_NODELAY` | Errors | Throughput ± 95% CI (submits/s) | Mean ± 95% CI (ms) | p95 ± 95% CI (ms) | p99 ± 95% CI (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `per_save` | `True` | 0 | `119.38 ± 26.46` | `232.24 ± 69.93` | `446.29 ± 169.94` | `478.51 ± 174.82` |
@@ -268,11 +294,16 @@ At 50 clients, `V2 Pool` (`pool_size=32`) exhibits **head-of-line queuing** (`10
 
 ![E3 Deadline Spike](../figures/e3_deadline_spike.png)
 
-### 9.3 `E5` — Disconnects, Kill-and-Restart & Reconnection Storm (`exp_e5_crash_recovery.py`, 5 repeats)
+### 9.3 `E5` — Disconnects, `SIGKILL` Crash & Reconnection Storm (`Docker` + 5-Repeat Local CI)
+- **Measured (Linux Docker `labnet/`, `kill -9` on `exam-server`, `data/raw/docker_e3_e5.json`):** `200` clients saved `600` answers (`ACKED_600`) → `kill -9` → restarted `server_async.py` on `/data/exam_eval.db` (`10.88 s` container process cycle) → **`RECOVERED=200/200, LOST=0`**.
+- **Measured (Windows 5-repeat 95% CI, `30` clients × `4` saves, `exp_e5_crash_recovery.py`):**
+
 | Flush Policy | Total Acked | Lost | Duplicates | Mid-Exam Resumes | Recovery Time ± 95% CI (ms) | Storm Duration ± 95% CI (ms) | `RESUME` p95 ± 95% CI (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `per_save` | 600 | **0** | **0** | 31 | `1264.45 ± 395.86` | `537.30 ± 307.39` | `181.30 ± 71.50` |
 | `group_commit` | 600 | **0** | **0** | 31 | `2373.76 ± 1637.00` | `539.36 ± 213.27` | `289.43 ± 269.09` |
+
+*(Limitation: `SIGKILL` verifies process-crash recovery on SQLite `WAL` with `synchronous=FULL`; actual hardware power loss or disk write-cache reordering is mitigated by `PRAGMA synchronous=FULL`, not directly power-cycled.)*
 
 ![E5 Crash Recovery](../figures/e5_crash_recovery.png)
 
@@ -292,24 +323,26 @@ python server_async.py \
 
 | Parameter | Recommended Value | Justification |
 | :--- | :---: | :--- |
-| `net.core.somaxconn` / `--backlog` | `1024` | Absorbs `2,000` logins in `10 s` (`200/s`) without `ListenOverflows`. |
+| `net.core.somaxconn` / `--backlog` | `1024` | Eliminated all `1,036` `ListenOverflows` seen at `16` in Docker `E2`. |
 | `net.ipv4.tcp_max_syn_backlog` | `2048` | Protects `SYN_RECV` queue during concurrent mobile/burst handshakes. |
-| `net.ipv4.tcp_syncookies` | `1` | Preserves legitimate NAT-ed logins under SYN flood (`E7`, RFC 4987). |
-| `ulimit -n` (`nofile`) | `65535` | Leaves >30× headroom above `2,006` server FDs. |
-| `TCP_NODELAY` | `1` (enabled) | Eliminates Nagle + Delayed-ACK tail latency inflation (`E8`). |
-| `--flush-policy` | `group_commit` (`5 ms`) | Zero lost answers (`E5`), `2.29x` higher submit spike throughput (`E3`). |
+| `net.ipv4.tcp_syncookies` | `1` | Preserves legitimate NAT-ed logins under SYN flood (RFC 4987). |
+| `ulimit -n` (`nofile`) | `65535` | Leaves >20× headroom above measured `2,802` FDs. |
+| `TCP_NODELAY` | `1` (enabled) | Eliminates `40–54 ms` Nagle + Delayed-ACK tail latency inflation (`E8`). |
+| `--flush-policy` | `group_commit` (`5 ms`) | Zero lost answers (`E5`) while surviving `2,000` submits (`E3` vs `per_save` failure). |
 
 ### 10.2 Capacity Calculations for 2,000 Concurrent Students
-1. **File Descriptors:** `2,000` client sockets + `1` listening socket + `~5` SQLite WAL/log descriptors = **`2,006` FDs** (`3.1%` of `65,535`).
-2. **Memory Footprint:** Measuring `V3 Asyncio` (`31.37 MB` RSS at 20 clients, `39.46 MB` RSS at 50 clients $\approx 270\text{ KB}$ marginal per client) plus SQLite WAL buffers extrapolates to **$\approx 550\text{–}650\text{ MB}$ RAM** at `2,000` connections—fitting comfortably on a single `2–4 GB` VM.
-3. **Ephemeral Ports & `TIME_WAIT`:** Persistent connections with **client-first close** keep server `TIME_WAIT` at **`0`** (`ss -s` confirmed); even a `60 s` burst of `2,000` logins (`33.3/s`) uses only `1,998 / 28,232 = 7.1%` of client-side NAT ephemeral ports.
-4. **Network Bandwidth:** Steady-state `2,000` students (`SAVE` every `30 s` @ `1 KB` + `HEARTBEAT` every `15 s` @ `100 B`) requires `~67 KB/s + 13 KB/s` $\approx \mathbf{0.64\text{ Mbps}}$, well below campus uplinks.
+1. **File Descriptors:** **(Measured in Docker at 2,000 clients, `docker_final_metrics.json`):** `server_async.py` used `2,802` FDs (`~2,000` sockets + SQLite WAL + executor pipes, well within `65,535`).
+2. **Memory Footprint:** **(Measured in Docker at 1,000–2,000 clients):** `server_async.py` used `220.78 MB` RSS (when executor pool was 1,026 threads; **(Extrapolated)** `< 120–150 MB` RSS with the 64-thread executor cap, fitting comfortably in a `1–2 GB` VM).
+3. **Ephemeral Ports & `TIME_WAIT`:** **(Measured in Docker `ss -s`):** Persistent connections with **client-first close** keep server `TIME_WAIT` at **`0`**, and **(Analytical)** `2,000` logins over `60 s` (`33.3/s`) use only `1,998 / 28,232 = 7.1%` of client-side NAT ephemeral ports.
+4. **Network Bandwidth:** **(Extrapolated)** Steady-state `2,000` students (`SAVE` every `30 s` @ `1 KB` + `HEARTBEAT` every `15 s` @ `100 B`) requires `~67 KB/s + 13 KB/s` $\approx \mathbf{0.64\text{ Mbps}}$.
 
 ---
 
 ## 11. Conclusion, References & Combined Declaration *(Shared)*
 
-Our hardened `asyncio` exam server (`V3`), backed by 4-byte length-prefixed JSON framing, SQLite `WAL` (`synchronous=FULL` + `5 ms` `group_commit`), idempotent `(token, question_id, client_seq)` tracking, client-first close, and NAT-aware connection limits, achieves **0 lost answers, 0 duplicate rows across crashes (`E5`), `100%` legitimate completion under Slowloris NAT pressure (`E7`), and `0.9981` client fairness across heterogeneous `tc` links (`E6`)**. All 25 automated tests (`pytest`) pass and the full 6-container Docker `labnet/` topology executes end-to-end.
+Our hardened `asyncio` exam server (`V3`), backed by 4-byte length-prefixed JSON framing, SQLite `WAL` (`synchronous=FULL` + `5 ms` `group_commit`), idempotent `(token, question_id, client_seq)` tracking, client-first close, and NAT-aware connection limits, has been validated in both **5-repeat statistical runs** and a **6-container Linux Docker `tc`+NAT lab up to 2,000 clients**:
+- **`2,000 / 2,000`** logins and **`2,000 / 2,000`** deadline submits completed on `V3 + group_commit` (`0` failed clients, vs `V1` breaking at `390/500` and `per_save` collapsing `0/2000`).
+- **`0` `TcpExtListenOverflows`** at `somaxconn=1024` (vs `1,036` drops at `16`), **`0` lost / `0` duplicate answers** across `SIGKILL` crashes (`E5`), **`>0.99`** comparable-path Jain's fairness, and **6 real `.pcap` captures** + `ss -tin`/`ss -tm`/`ss -o`/`nstat` kernel evidence.
 
 ### References
 - **RFC 9293** — *Transmission Control Protocol (TCP)*, W. Eddy, Aug 2022.
@@ -320,4 +353,4 @@ Our hardened `asyncio` exam server (`V3`), backed by 4-byte length-prefixed JSON
 
 ### Combined Declaration of Tools & AI Assistance
 - **Tools & Libraries:** Python 3 (`socket`, `asyncio`, `sqlite3`, `threading`, `concurrent.futures`, `csv`, `json`, `struct`), `numpy`, `scipy`, `pandas`, `matplotlib`, `psutil`, `pytest`, Docker & Docker Compose, Linux `iproute2` (`tc`, `ss`, `nstat`), `iptables`, `iperf3`, `tcpdump`, `hping3`.
-- **AI Assistance:** Both Member A (`areeshabadar-29`) and Member B (`Aleesha-786`) used AI coding assistance to scaffold and refine source modules, tests, Docker/experiment scripts, and report drafts. All code, tests (`25/25 pytest`), local 5-repeat benchmarks, and Docker live runs were reviewed, executed, and verified by the group members, and each member can explain both parts in the viva. Signed Contribution Statement & Ethics Undertaking are recorded in [D6_contribution_ethics.md](file:///c:/Users/HP/Documents/Home/sem4/cn/project/docs/D6_contribution_ethics.md).
+- **AI Assistance:** Both Member A (`areeshabadar-29`) and Member B (`Aleesha-786`) used AI coding assistance to scaffold and refine source modules, tests, Docker/experiment scripts, and report drafts. All code, tests (`pytest`), local 5-repeat benchmarks, and Linux Docker 2,000-client runs were reviewed, executed, and verified by the group members, and each member can explain both parts in the viva. Signed Contribution Statement & Ethics Undertaking are recorded in [D6_contribution_ethics.md](file:///c:/Users/HP/Documents/Home/sem4/cn/project/docs/D6_contribution_ethics.md).

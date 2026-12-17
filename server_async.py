@@ -43,7 +43,7 @@ class AsyncExamServer:
         self.host = host
         self.port = port
         self.backlog = backlog
-        workers = executor_workers or max(64, core.limits_config.max_in_flight)
+        workers = executor_workers or min(64, max(8, core.limits_config.max_in_flight))
         self._executor = concurrent.futures.ThreadPoolExecutor(
             max_workers=workers, thread_name_prefix="v3-db"
         )

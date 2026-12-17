@@ -23,11 +23,13 @@ services:
       SERVER_CMD: "${SERVER_CMD:-python server_async.py --host 0.0.0.0 --port 9000 --db /data/exam.db --flush-policy group_commit --metrics-csv /results/server_metrics.csv}"
     volumes:
       - ../data:/results
+      - ../server_pool.py:/app/server_pool.py
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
         ip route add 172.28.0.0/16 via 172.28.10.2 2>/dev/null || true
-        exec $$SERVER_CMD
+        $$SERVER_CMD &
+        while true; do sleep 3600; done
     networks:
       server_net:
         ipv4_address: 172.28.10.10
