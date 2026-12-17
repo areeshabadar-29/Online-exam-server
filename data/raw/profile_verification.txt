@@ -1,0 +1,98 @@
+=== Linux Docker Environment & Path Profile Verification ===
+Linux exam-server 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 GNU/Linux
+net.core.somaxconn = 1024
+net.ipv4.tcp_max_syn_backlog = 512
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_keepalive_time = 60
+net.ipv4.tcp_keepalive_intvl = 10
+net.ipv4.tcp_keepalive_probes = 5
+net.ipv4.tcp_fin_timeout = 60
+net.ipv4.tcp_congestion_control = cubic
+net.ipv4.tcp_available_congestion_control = reno cubic
+
+
+--- clients-lab ping ---
+PING 172.28.20.2 (172.28.20.2) 56(84) bytes of data.
+64 bytes from 172.28.20.2: icmp_seq=1 ttl=63 time=9.17 ms
+64 bytes from 172.28.20.2: icmp_seq=2 ttl=63 time=4.67 ms
+64 bytes from 172.28.20.2: icmp_seq=3 ttl=63 time=4.72 ms
+64 bytes from 172.28.20.2: icmp_seq=4 ttl=63 time=4.88 ms
+64 bytes from 172.28.20.2: icmp_seq=5 ttl=63 time=4.65 ms
+64 bytes from 172.28.20.2: icmp_seq=6 ttl=63 time=4.81 ms
+
+--- 172.28.20.2 ping statistics ---
+6 packets transmitted, 6 received, 0% packet loss, time 1005ms
+rtt min/avg/max/mdev = 4.646/5.480/9.166/1.650 ms
+
+
+--- clients-lab iperf3 ---
+Connecting to host 172.28.20.2, port 5201
+[  5] local 172.28.20.10 port 45096 connected to 172.28.20.2 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  11.9 MBytes  99.5 Mbits/sec    2    188 KBytes       
+[  5]   1.00-2.00   sec  10.6 MBytes  89.1 Mbits/sec    0    228 KBytes       
+[  5]   2.00-3.06   sec  11.2 MBytes  88.7 Mbits/sec    0    263 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.06   sec  33.8 MBytes  92.4 Mbits/sec    2            sender
+[  5]   0.00-3.09   sec  33.0 MBytes  89.6 Mbits/sec                  receiver
+
+iperf Done.
+
+
+--- clients-hostel ping ---
+PING 172.28.30.2 (172.28.30.2) 56(84) bytes of data.
+64 bytes from 172.28.30.2: icmp_seq=1 ttl=63 time=61.3 ms
+64 bytes from 172.28.30.2: icmp_seq=2 ttl=63 time=30.5 ms
+64 bytes from 172.28.30.2: icmp_seq=3 ttl=63 time=31.0 ms
+64 bytes from 172.28.30.2: icmp_seq=4 ttl=63 time=30.7 ms
+64 bytes from 172.28.30.2: icmp_seq=5 ttl=63 time=31.5 ms
+64 bytes from 172.28.30.2: icmp_seq=6 ttl=63 time=30.4 ms
+
+--- 172.28.30.2 ping statistics ---
+6 packets transmitted, 6 received, 0% packet loss, time 1005ms
+rtt min/avg/max/mdev = 30.435/35.895/61.283/11.358 ms
+
+
+--- clients-hostel iperf3 ---
+Connecting to host 172.28.30.2, port 5201
+[  5] local 172.28.30.10 port 38614 connected to 172.28.30.2 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec  1.75 MBytes  14.7 Mbits/sec    0    184 KBytes       
+[  5]   1.00-2.00   sec  1.38 MBytes  11.5 Mbits/sec    0    243 KBytes       
+[  5]   2.00-3.00   sec  1.62 MBytes  13.6 Mbits/sec    0    301 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.00   sec  4.75 MBytes  13.3 Mbits/sec    0            sender
+[  5]   0.00-3.26   sec  3.62 MBytes  9.33 Mbits/sec                  receiver
+
+iperf Done.
+
+
+--- clients-mobile ping ---
+PING 172.28.40.2 (172.28.40.2) 56(84) bytes of data.
+64 bytes from 172.28.40.2: icmp_seq=1 ttl=63 time=209 ms
+64 bytes from 172.28.40.2: icmp_seq=2 ttl=63 time=75.4 ms
+64 bytes from 172.28.40.2: icmp_seq=3 ttl=63 time=79.1 ms
+64 bytes from 172.28.40.2: icmp_seq=4 ttl=63 time=134 ms
+64 bytes from 172.28.40.2: icmp_seq=5 ttl=63 time=154 ms
+64 bytes from 172.28.40.2: icmp_seq=6 ttl=63 time=142 ms
+
+--- 172.28.40.2 ping statistics ---
+6 packets transmitted, 6 received, 0% packet loss, time 1005ms
+rtt min/avg/max/mdev = 75.382/132.154/208.806/45.587 ms, pipe 2
+
+
+--- clients-mobile iperf3 ---
+Connecting to host 172.28.40.2, port 5201
+[  5] local 172.28.40.10 port 50686 connected to 172.28.40.2 port 5201
+[ ID] Interval           Transfer     Bitrate         Retr  Cwnd
+[  5]   0.00-1.00   sec   384 KBytes  3.14 Mbits/sec   26   49.5 KBytes       
+[  5]   1.00-2.00   sec   256 KBytes  2.10 Mbits/sec    6   25.5 KBytes       
+[  5]   2.00-3.00   sec   128 KBytes  1.05 Mbits/sec    2   15.6 KBytes       
+- - - - - - - - - - - - - - - - - - - - - - - - -
+[ ID] Interval           Transfer     Bitrate         Retr
+[  5]   0.00-3.00   sec   768 KBytes  2.09 Mbits/sec   34            sender
+[  5]   0.00-3.11   sec   512 KBytes  1.35 Mbits/sec                  receiver
+
+iperf Done.
