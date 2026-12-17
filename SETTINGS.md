@@ -198,7 +198,7 @@ Appended automatically at the start of every experiment run (Task B3).
 | Logical CPUs | `4` |
 | Total RAM | `7.70 GiB` |
 | Python | `3.12.16` |
-| Docker | `not installed` |
+| Docker | `Inside container (Host: Docker version 29.10.1, build c48360f)` |
 | `net.core.somaxconn` | `1024` |
 | `net.ipv4.tcp_max_syn_backlog` | `512` |
 | `net.ipv4.tcp_syncookies` | `1` |
