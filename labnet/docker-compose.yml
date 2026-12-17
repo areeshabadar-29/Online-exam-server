@@ -17,7 +17,7 @@ services:
       net.ipv4.tcp_keepalive_time: "60"
       net.ipv4.tcp_keepalive_intvl: "10"
       net.ipv4.tcp_keepalive_probes: "5"
-      net.ipv4.tcp_fin_timeout: "60"
+      net.ipv4.tcp_fin_timeout: "${SERVER_FIN_TIMEOUT:-60}"
       net.ipv4.tcp_syncookies: "${SERVER_SYNCOOKIES:-1}"
     environment:
       SERVER_CMD: "${SERVER_CMD:-python server_async.py --host 0.0.0.0 --port 9000 --db /data/exam.db --flush-policy group_commit --metrics-csv /results/server_metrics.csv}"

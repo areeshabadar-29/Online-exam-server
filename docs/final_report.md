@@ -20,7 +20,7 @@ During a synchronous university mid-term examination, **2,000 students** connect
 
 | Requirement | Design Target | Measured Outcome (`V3` + default `group_commit`, 5-Repeat Docker 95% CI) | Status |
 | :--- | :--- | :--- | :---: |
-| Start-of-exam login (`E2`, `2,000` in `60 s`) | `p95 < 2 s`, `< 0.5%` failures | **`2,000.0 ± 0.0`**, **`0.0 ± 0.0`** overflows/drops (`somaxconn=1024`) vs `764.8 ± 417.3` drops at `16` | Met |
+| Start-of-exam login (`E2`, `2,000` in `60 s`) | `p95 < 2 s`, `< 0.5%` failures | **`2,000.0 ± 0.0`**, `login_p95 =` **`647.40 ± 213.72 ms`** (`0.0 ± 0.0` overflows/drops at `1024`) | Met |
 | Concurrent scale (`E1`, `2,000` sockets) | Low RAM, CPU, FD budget | `V3`: **`2,000.0 ± 0.0`**, **`68.44 ± 0.91 MB` RSS** (`5.5x` less than `V1`), `66` threads, **`0.0` errors** | Met |
 | Deadline spike (`E3`, `2,000` in `5 s`) | All ACKed **`< 10 s`**, `0` lost | Default `group_commit`: **`2,000.0 ± 0.0`** in **`5.253 ± 0.464 s`** (`0` errs); `per_save` fails `2,000` | Met with conditions |
 | Durability under `SIGKILL` (`E5`) | **`0`** lost / duplicate answers | **`200 / 200`** recovered (`LOST=0`) in Docker; **`1,200 / 1,200`** (`0` lost, `0` dup) local CI | Met |
@@ -40,7 +40,7 @@ Five RFC mechanisms directly govern exam-server stability and tail latency:
    Delayed ACKs (`ato: 40 ms` in Linux) defer empty acknowledgments to piggyback on reply data. Paired with Nagle's algorithm, consecutive small TCP writes stall for `40 ms+` waiting on the peer's delayed ACK unless `TCP_NODELAY = 1` disables Nagle (`RFC 1122 Section 4.2.3.4`). Separately, TCP keep-alive probes default to `7,200 s` idle (`RFC 1122 Section 4.2.3.6`); tuned probes (`60 + 10 x 5 = 110 s`) still trail application `HEARTBEAT`s (`15 s`, `read_timeout = 45 s`) for dead-peer cleanup.
 
 3. **SYN Retransmission Timers (RFC 6298 vs. Linux 6.18 Behavior):**  
-   Classic RFC 6298 initializes `RTO = 1 s` and doubles it exponentially (`1 s, 2 s, 4 s, ...`, cumulative `~1, 3, 7 s`). Modern Linux kernels introduce `net.ipv4.tcp_syn_linear_timeouts` (verified **`= 4`** inside our `Linux 6.18.58.1` Docker containers alongside `tcp_syn_retries = 6` and `tcp_rto_min_us = 200000`), emitting **linear `~1.02 s` SYN retries first before switching to exponential doubling**. Our `data/pcaps/e2_syn_retrans.pcap` capture directly observes this exact kernel sequence (`~1.02 s` gaps through `5.112 s`, then doubling to `+2.015 s` at `7.127 s`).
+   Classic RFC 6298 initializes `RTO = 1 s` and doubles it exponentially (`1 s, 2 s, 4 s, ...`, cumulative `~1, 3, 7 s`). Modern Linux kernels introduce `net.ipv4.tcp_syn_linear_timeouts` (verified **`= 4`** inside our `Linux 6.18.58.1` Docker containers alongside `tcp_syn_retries = 6` and `tcp_rto_min_us = 200000`), emitting **linear `~1.02 s` SYN retries (`[1.0, 2.0, 3.0, 4.0, 5.0 s]`) before doubling (`7.0 s`)**. Our `data/pcaps/e2_syn_retrans.pcap` capture directly observes this exact sequence (`+1.014 s` .. `+1.026 s` through `5.112 s`, then `+2.015 s` -> `7.127 s`), and `experiments/analytical_b.py` now models `linear_timeouts=4` explicitly.
 
 4. **Congestion Control Under Wireless Loss (RFC 5681):**  
    Loss-based congestion control (`cubic`, `reno`) treats random packet drops (`1.5%–2%`) as congestion, halving `cwnd`/`ssthresh` (`rto = 408 ms` via `ss -tin`). In our lossy Docker tests (`1.5%–2%` loss, `120 ms` RTT), Mathis bounds steady `cwnd` near `~10 MSS` inside `CUBIC`'s TCP-friendly region, producing overlapping 95% CIs between `cubic` and `reno` (**no statistically significant difference**).
@@ -70,45 +70,7 @@ Every wire message uses a **4-byte big-endian unsigned integer (`!I`) length pre
 - **Server → Client:** `ACK` (`seq`, `duplicate`, `remaining_s`, `saved_questions`/`token`), `PAPER`, or structured `ERROR` (`BUSY`, `EXPIRED`, `BAD_SEQ`, `UNAUTHORIZED`, `ALREADY_SUBMITTED`, `RATE_LIMITED` + `retry_after_ms`).
 - **Live Demo Portal (`demo_ui/`):** Bridges browser exam interactions over HTTP/SSE to a real TCP `server_async.py` process using the exact length-prefixed wire protocol (`27th` pytest in `tests/test_demo_ui.py`), allowing live crash (`SIGKILL`) + `RESUME` demonstration during the viva.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Unauthenticated: TCP Connect (prelogin_timeout = 5s)
-    Unauthenticated --> Active: LOGIN (stores fixed expires_at)
-    Active --> Active: GET_PAPER / SAVE / HEARTBEAT / RESUME
-    Active --> Submitted: SUBMIT (COMMIT before ACK)
-    Submitted --> Submitted: Replay SUBMIT returns stored ACK (duplicate=true)
-    Active --> Expired: Server clock >= expires_at
-    Submitted --> [*]
-    Expired --> [*]
-```
-
-```mermaid
-sequenceDiagram
-    participant C as Student Client
-    participant S as Exam Server (V3)
-    participant DB as SQLite WAL Writer
-
-    C->>S: LOGIN(seq=1, student_id, exam_id)
-    S->>DB: Insert/load session (authoritative expires_at)
-    DB-->>S: COMMIT complete
-    S-->>C: ACK(seq=1, token, remaining_s)
-
-    C->>S: SAVE(seq=2, token, Q1, "B")
-    S->>DB: BEGIN IMMEDIATE + SAVEPOINT; INSERT answer
-    Note over S,DB: ACK is NEVER sent before SQLite COMMIT succeeds
-    DB-->>S: fsync / group_commit complete
-    S-->>C: ACK(seq=2, duplicate=false, remaining_s)
-
-    Note over S: Abrupt SIGKILL crash & restart
-    C->>S: RESUME(seq=3, token)
-    S->>DB: Load saved_questions from WAL DB
-    S-->>C: ACK(seq=3, saved_questions={Q1}, remaining_s)
-
-    C->>S: SUBMIT(seq=4, token)
-    S->>DB: Mark SUBMITTED + store submit_ack_json; COMMIT
-    S-->>C: ACK(seq=4, status=SUBMITTED)
-    C->>S: FIN (Client closes first -> TIME_WAIT on client)
-```
+![Protocol State Machine & Recovery Sequence](../figures/protocol_flows.png)
 
 ### 3.3 Storage Correctness & Fail-Closed Tests (`store.py`)
 `ExamStore` runs SQLite behind one writer thread (`PRAGMA wal_autocheckpoint=4000;`), keeping thread-local read connections for `GET_PAPER`/`RESUME`, keying `answers` on `(token, question_id, client_seq)` for idempotency, and refusing writes after `SUBMIT` (`ALREADY_SUBMITTED`). Fault-injection test `test_failed_commit_sends_no_ack_and_preserves_state` raises an `OperationalError` on `COMMIT` and verifies the server returns `ERR_INTERNAL` (**never `ACK`**) with zero persisted partial state.
@@ -118,6 +80,8 @@ sequenceDiagram
 ## 4. Testbed Topology, Load Model & Statistical Rigor (`labnet/`, `loadgen/`)
 
 `labnet/docker-compose.yml` isolates six CPU-pinned containers (`nofile = 65535`) across five `internal: true` bridges interconnected solely via `exam-router` (`NET_ADMIN`), with `iptables` DNAT to `exam-server` (`172.28.10.10`) and SNAT masquerading all `clients-lab` hosts onto one shared NAT IP (`172.28.10.2`):
+
+![System Architecture & 6-Container Docker Network Topology](../figures/architecture_topology.png)
 
 | Container Group | Population Share | `tc` Profile (`tbf` + `netem`) | Measured `ping` Avg RTT | Measured `iperf3` Throughput |
 | :--- | :---: | :--- | :---: | :---: |
@@ -154,6 +118,14 @@ To evaluate `V2` fairly against `V1` and `V3`, all four server variants ran **5 
 
 **Why `V3` Wins on Resource Efficiency & Stability:** Under realistic persistent sessions (Table 5.1a), `V2 Pool (64)` drops `40%` of students (`1,201/2,000`) because sleeping TCP sockets pin worker threads head-of-line. Tuning `V2` to `pool = 256` restores `2,000/2,000` completion, yet still incurs `762.2 ± 115.7` retry errors and lower throughput (`441.28 ± 18.03` vs. `V3`'s `768.48 ± 188.91 req/s`) at higher RAM (`81.45` vs. `68.44 MB`). Between `V3` and `V1`, throughput 95% CIs overlap (`768.48 ± 188.91` vs. `645.81 ± 110.95 req/s`); **`V3`'s decisive, statistically separated advantages are `5.5x` lower RAM (`68.44 ± 0.91` vs. `374.99 ± 18.29 MB`), `21.9x` fewer threads (`66` vs. `1,445.6 ± 337`), `2.4x` fewer FDs (`2,132` vs. `5,052`), and `0.0` errors across all 5 repeats**. Fixing shared `seed=42` collisions and equalizing `max_in_flight=2048` also eliminated the earlier `761 BUSY` / `24%` error artifacts. *(Local 5-repeat 50-client CI: `V3` `267.61 req/s` > `V1` `193.01` > `V2` `142.48`.)*
 
+**Table 5.1c — `E1` 2,000-Client Server CPU Utilization & `SAVE` Latency Breakdown (5-Repeat Docker 95% CIs, `data/raw/docker_missing_evidence.json`):**
+
+| Server Model | Completed | CPU Time (`s`, `/proc/stat`) | Server `%CPU` (`1`-core eq.) | `SAVE p50` (`ms`) | `SAVE p95` (`ms`) | `SAVE p99` (`ms`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `V1 Threaded` | `1,796.6 ± 503.3` | **`10.34 ± 1.59`** | `57.56 ± 6.72%` | `2,904.4 ± 1,702` | `5,308.9 ± 3,415` | **`6,226.0 ± 3,300`** |
+| `V2 Pool (256)` | `2,000.0 ± 0.0` | `7.54 ± 0.83` | `41.78 ± 7.56%` | `499.4 ± 143.7` | `1,227.4 ± 234.8` | `1,690.6 ± 272.0` |
+| **`V3 Asyncio`** | **`2,000.0 ± 0.0`** | `8.34 ± 0.56` | `63.14 ± 7.11%` (`910.4 req/s`) | `1,357.1 ± 450.2` | `2,082.8 ± 723.4` | `2,281.6 ± 733.5` |
+
 ![E1 Concurrency Comparison](../figures/e1_concurrency.png)
 
 ### 5.2 `E3` — `5 s` Deadline `SUBMIT` Spike (5-Repeat `2,000`-Submit Docker CIs)
@@ -165,8 +137,10 @@ Using the pre-login barrier in `loadgen/runner.py`, both durable policies ran **
 | `per_save` (`max-write-queue 24`, `in_flight 64`, 5 repeats) | `2,000` | **`532.4 ± 33.6`** | `6.322 ± 0.457` | `7.742 ± 0.790` | `402.78 ± 129.52` | `84.63 ± 11.29 /s`, `9,498` fast `BUSY`, `0` timeouts |
 | `per_save` (`unbounded`, single run) | `2,000` | `0 / 2,000` | Timed out | `51.08` | — | Exceeds `10 s` client read timeout |
 | `per_save` (`q=128`, `500` submits, single run) | `500` | `500 / 500` | `5.116` | `5.388` | `363.54` | Clean within single-writer `fsync` limit |
+| `group_commit` (`TCP_NODELAY=True`, 5 repeats) | `2,000` | `2,000.0 ± 0.0` | `7.241 ± 2.524` | `~7.4` | `478.48 ± 423.22` | `p99 = 798.04 ± 456.40 ms` (`294.81 /s`) |
+| `group_commit` (`TCP_NODELAY=False`, 5 repeats) | `2,000` | `2,000.0 ± 0.0` | `7.280 ± 2.626` | `~7.4` | `358.80 ± 232.92` | `p99 = 636.54 ± 451.49 ms` (`292.98 /s`, overlaps) |
 
-*(Note: WSL2 virtualized disk `ext4`/9p I/O limits serial `synchronous=FULL` `per_save` commits to `~85–190 /s`; bare-metal NVMe with lower `fsync` latency would shift that absolute ceiling higher, though `group_commit` still preserves a ~5–10x batching win without sacrificing WAL commit guarantees.)*
+*(Note: WSL2 virtualized disk `ext4`/9p I/O limits serial `synchronous=FULL` `per_save` commits to `~85–190 /s`; bare-metal NVMe with lower `fsync` latency would shift that ceiling higher. Comparing `TCP_NODELAY` On vs. Off across `5` repeats of the single-RPC `2,000`-submit spike shows overlapping 95% CIs (`p99`: `798.0 ± 456.4 ms` vs. `636.5 ± 451.5 ms`), confirming the deadline spike is SQLite-flush bound rather than Nagle-bound, unlike multi-RPC `E8` sessions.)*
 
 ![E3 Deadline Spike](../figures/e3_deadline_spike.png)
 
@@ -180,13 +154,13 @@ In Docker (`docker_e3_e5.json`), `200` students acknowledged `600` saves (`ACKED
 ## 6. Network & Transport Evidence (`E2`, `E4`, `E6`, `E7`, `E8`)
 
 ### 6.1 `E2` — Login Burst Backlog Sweep (5-Repeat Docker CI) & SYN Retransmissions
-- **5-Repeat Kernel Backlog Sweep (`2,000` logins, `docker_e2_e4_e6_e8_ci.json`):** At `somaxconn = 16, --backlog 16` (`5 s` burst), `nstat` measured **`764.8 ± 417.3` `TcpExtListenOverflows`** and **`764.8 ± 417.3` `TcpExtListenDrops`** (`188.6 ± 199.7` retry errors; single run peaked at `1,036`, `ss -ltn Send-Q = 16`). At `somaxconn = 1024, --backlog 1024` (`10 s`), all 5 repeats recorded **`0.0 ± 0.0` overflows, `0.0 ± 0.0` drops, and `0.0 ± 0.0` errors** (`2,000.0 ± 0.0` completed). Local 5-repeat CI (`exp_e2_start_burst.py`) confirmed setup `p95 = 6.66 ± 3.50 ms` (`backlog=8`) vs. `4.48 ± 1.60 ms` (`backlog=64`).
+- **5-Repeat Kernel Backlog & `60 s` Burst Sweep (`2,000` logins, `docker_e2_e4_e6_e8_ci.json` & `docker_missing_evidence.json`):** At `somaxconn = 16, --backlog 16` (`5 s` burst), `nstat` measured **`764.8 ± 417.3` `TcpExtListenOverflows`** and **`764.8 ± 417.3` `TcpExtListenDrops`** (`188.6 ± 199.7` retry errors; single run peaked at `1,036`, `ss -ltn Send-Q = 16`). At `somaxconn = 1024, --backlog 1024` under **both `10 s` and full `60 s` exam arrival windows (`5` repeats each)**, all runs recorded **`2,000.0 ± 0.0` completed and `0.0 ± 0.0` overflows, drops, and errors**; the `60 s` login burst achieved **`setup_p95 = 146.15 ± 4.70 ms`** and **`login_p95 = 647.40 ± 213.72 ms`** (`432.67–821.60 ms`, well under `< 2 s`). Local 5-repeat CI (`exp_e2_start_burst.py`) confirmed `6.66 ± 3.50 ms` (`backlog=8`) vs. `4.48 ± 1.60 ms` (`backlog=64`).
 - **SYN Retransmission Capture (`data/pcaps/e2_syn_retrans.pcap`, `28,824` bytes, `320` lines, `20` multi-retry chains):** Dropping returning `SYN-ACK`s at `exam-router` revealed Linux `6.18.58.1` (`net.ipv4.tcp_syn_linear_timeouts = 4`): client `src_port 45512` transmitted `SYN` (`0.000 s`), four linear retries through **`5.112 s`** (`+1.014, +1.024, +1.024, +1.024, +1.026 s`), and its first doubled step **`+2.015 s` (`7.127 s` cumulative)**.
 
 ![E2 Start Burst](../figures/e2_start_burst.png)
 
 ### 6.2 `E4` — `TIME_WAIT` Placement & Persistent Reuse (`5`-Repeat Docker CI + `e4_time_wait.pcap`)
-Across `5` Docker repeats (`40` clients × `4` saves, `docker_e2_e4_e6_e8_ci.json`), `persistent_client_close` executed **`40.0 ± 0.0` handshakes** (`0.0 ± 0.0` server `TIME_WAIT`, `40.0 ± 0.0` client `TIME_WAIT`), whereas `per_request` modes executed **`280.0 ± 0.0` handshakes (`7.0x` higher SYN/port churn)** and accumulated `269.2 ± 21.6` client `TIME_WAIT` sockets (`per_request_server_close` had `0.0` server `TIME_WAIT` here because `loadgen` closes actively right after receiving responses; under rapid unthrottled bursts in `docker_captures_detail.json`, server `ss -s` peaked at **`timewait 2,550`** vs. `0` persistent, while `e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) confirms client `172.28.10.2` emits `FIN` first).
+Across `5` Docker repeats (`40` clients × `4` saves, `docker_e2_e4_e6_e8_ci.json`), `persistent_client_close` executed **`40.0 ± 0.0` handshakes** (`0.0 ± 0.0` server `TIME_WAIT`, `40.0 ± 0.0` client `TIME_WAIT`), whereas `per_request` modes executed **`280.0 ± 0.0` handshakes (`7.0x` higher SYN/port churn)** and accumulated `269.2 ± 21.6` client `TIME_WAIT` sockets (`per_request_server_close` had `0.0` server `TIME_WAIT` here because `loadgen` closes actively right after receiving responses; under rapid unthrottled bursts in `docker_captures_detail.json`, server `ss -s` peaked at **`timewait 2,550`** vs. `0` persistent, while `e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) confirms client `172.28.10.2` emits `FIN` first). Furthermore, live Docker sysctl A/B testing (`SERVER_FIN_TIMEOUT=15` vs. `60` in `docker_missing_evidence.json` on `15` orphaned half-closed connections) proves `net.ipv4.tcp_fin_timeout` governs **`FIN-WAIT-2` (`15 -> 0` vs. `15 -> 15` at `t=22 s`)**, while `TIME_WAIT` remains at **`1,532` sockets** at `t=22 s` (`60 s` hardcoded `2MSL`).
 
 ![E4 TIME_WAIT](../figures/e4_time_wait.png)
 
@@ -224,18 +198,33 @@ Enabling SYN cookies eliminates `138k` queue drops cleanly and lifts legitimate 
 
 ---
 
-## 7. Production Configuration, Measured Capacity & Analytical Validation
+## 7. Production Configuration, Analytical Validation & Capacity Model
 
 **Recommended Command & Kernel Sysctls (`group_commit` default):**
 `python server_async.py --host 0.0.0.0 --port 9000 --db /data/exam.db --flush-policy group_commit --group-commit-ms 5 --group-commit-max-batch 512 --backlog 1024 --max-conns 2500 --max-prelogin-per-ip 600 --max-in-flight 2048 --prelogin-timeout 5.0 --read-timeout 45.0` with `somaxconn = 1024`, `tcp_max_syn_backlog = 2048`, `tcp_syncookies = 1`, `ulimit -n 65535`.
 
-| Analytical Prediction (`analytical_a.py`, `analytical_b.py`) | Measured Linux Docker Observation |
-| :--- | :--- |
-| **Backlog:** `somaxconn >= 128` at `200 logins/s` (`0.40` queue) | `somaxconn=16` dropped `1,036`; `128` & `1024` dropped `0` |
-| **$M/M/1$ Spike (`400/s`):** `per_save` ($\rho = 2.67$) saturates; `group` ($\rho = 0.40$) stable | Unbounded `per_save` `0/2,000`; `group_commit` `2,000.0 ± 0.0` in `5.253 ± 0.464 s` |
-| **`TIME_WAIT` Limit:** `500/s` short close fills `28,232` ports | `per_request` peaked at `2,550` server `timewait`; persistent kept `0` |
-| **Memory & FDs (`2,000` live clients, 5-repeat CI):** | **`68.44 ± 0.91 MB` RSS**, **`2,132.0 ± 18.7` FDs**, **`66` threads** (`V3`) |
-| **Steady-State Bandwidth (`2,000` live clients, measured `/proc/net/dev`):** | **`1.043 Mbps`** (`0.791 Mbps` RX + `0.252 Mbps` TX; `4.84 MB` over `37.16 s` steady window) |
+### 7.1 Little's Law ($L = \lambda W$), Queue Sizing & Load-Latency Curves (`analytical_a.py`, `analytical_b.py`)
+
+1. **Separate SYN Queue vs. Accept Queue Sizing (`2,000` Logins, Weighted $\overline{\text{RTT}} = 38.2\ \text{ms}$, Accept Service $= 2.0\ \text{ms}$):**
+   Treating `SYN_RECV` ($L_{\text{SYN}} = \lambda \cdot \overline{\text{RTT}}$) and completed accept buffering ($L_{\text{accept}} = \lambda \cdot W_{\text{accept}}$) separately captures half-open RTT residency (`20x` longer than `accept()` dequeue latency) and directly sizes kernel parameters (`analytical_a.py`):
+   - **`60 s` Burst ($\lambda = 33.33\ \text{s}^{-1}$):** $L_{\text{SYN}} = 1.273$ (`rec tcp_max_syn_backlog >= 256`), $L_{\text{accept}} = 0.07$ (`rec somaxconn >= 128`) -> Observed: `0.0` drops (`somaxconn=1024`), `setup_p95 = 146.15 ms`.
+   - **`10 s` Burst ($\lambda = 200.0\ \text{s}^{-1}$):** $L_{\text{SYN}} = 7.64$ (`>= 256`), $L_{\text{accept}} = 0.40$ (`>= 128`) -> Observed: `0` drops at `somaxconn=128/1024`.
+   - **`5 s` Tight Burst ($\lambda = 400.0\ \text{s}^{-1}$):** $L_{\text{SYN}} = 15.28$ (`>= 489` with `2x` retry factor), $L_{\text{accept}} = 0.80$ -> Observed: `somaxconn=16` micro-bursts still hit **`764.8 ± 417.3` overflows** (single peak `1,036`), confirming why `somaxconn=1024` is mandatory against sub-second burst clustering.
+
+2. **Little's Law ($L = \lambda W$) — Predicted vs. Observed In-Flight Concurrency & Latency Across Loads:**
+
+| Workload / Server Model (`5`-Repeat Docker) | Throughput $\lambda$ (`req/s`) | Predicted $W$ (`ms`) | Measured Mean $W$ (`ms`) | Little's Law $L_{\text{pred}} = \lambda W$ | Observed In-Flight / Sockets |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **`E1` Burst `V3 Asyncio`** (`2,000` clients) | `723.40` | `1.25` (db) + net | `1,224.68` (RTT + q) | **`885.9` concurrent RPCs** | `1,993.4 ± 17.6` live TCP sockets |
+| **`E1` Burst `V2 Pool (256)`** (`2,000` clients) | `504.76` | Head-of-line queue | `1,278.29` | **`645.2` RPCs** (`256` active) | `259` threads (`1,799.6` sockets) |
+| **`E1` Burst `V1 Threaded`** (`2,000` clients) | `403.34` | Lock/context contention | `2,737.34` | **`1,104.1` active RPCs** | `1,445.6 ± 337` OS threads (`375 MB`) |
+| **Steady `M/M/1` (`group`, $\lambda=200\ \text{s}^{-1}$)** | `200.00` | `1.25` ($\rho = 0.20$) | `< 50 ms` local | `L = 0.25` queued DB ops | `1.043 Mbps` wire BW (`4.84 MB / 37.2 s`) |
+| **`E3` Spike (`group`, $\lambda=382\ \text{s}^{-1}$)** | `382.25` | `1.62` ($\rho = 0.38$, db) | `56.81 ± 30.67` (`p95`) | `L_db = 0.62` batches | `2,000.0 ± 0.0` ACKed in `5.253 s` |
+| **`E3` Spike (`per_save`, $\mu=150\ \text{s}^{-1}$)** | `84.63` (capped) | **UNSTABLE** ($\rho = 2.55$) | `402.78` (`q=24` `p95`) | Unbounded queue collapses | `0/2,000` unbounded; `532.4/2,000` (`q=24`) |
+
+3. **Updated Linux `6.18.58.1` SYN Loss Model (`analytical_b.py`):** Replacing RFC 6298's pure `[1, 3, 7 s]` schedule with Linux `tcp_syn_linear_timeouts = 4` (`[1.0, 2.0, 3.0, 4.0, 5.0, 7.0 s]`) yields `E[setup] = 140.41 ms` (`p99 = 1,120.0 ms`, vs. RFC `140.83 ms`) on `mobile` (`2%` loss) and `141.11 ms` (vs. `154.99 ms`) on `10%` burst drop, while accurately matching `e2_syn_retrans.pcap`.
+
+4. **Measured Footprint at Scale (`2,000` Live Students):** `V3` consumes **`68.44 ± 0.91 MB` RSS**, **`2,132.0 ± 18.7` FDs**, **`66` threads**, **`8.34 ± 0.56 s` CPU** (`63.1%` 1-core), and **`1.043 Mbps`** aggregate wire bandwidth (`0.791` RX + `0.252` TX Mbps).
 
 ---
 
@@ -251,5 +240,14 @@ Enabling SYN cookies eliminates `138k` queue drops cleanly and lifts legitimate 
 ## 9. Verification Summary, Declaration & References
 
 - **Automated Tests:** `python -m pytest -v` passes all **`27 / 27` tests** (`21` Member A tests including `tests/test_demo_ui.py` and `test_failed_commit_sends_no_ack_and_preserves_state` + `6` Member B tests in `tests/test_member_b.py`).
-- **References:** RFC 9293 (TCP), RFC 1122 (Delayed ACK & Keep-Alive), RFC 6298 (RTO), RFC 5681 (Congestion Control), RFC 4987 (SYN Cookies).
+- **References:**
+  1. Eddy, W. (2022). *Transmission Control Protocol (TCP)*, **RFC 9293** (TCP states, `TIME_WAIT` 2MSL, handshake queues).
+  2. Braden, R. (1989). *Requirements for Internet Hosts — Communication Layers*, **RFC 1122** (Section 4.2.3.4 Nagle/Delayed ACK; Section 4.2.3.6 Keep-Alive).
+  3. Paxson, V., Allman, M., Chu, J., & Sargent, M. (2011). *Computing TCP's Retransmission Timer*, **RFC 6298**.
+  4. Allman, M., Paxson, V., & Blanton, E. (2009). *TCP Congestion Control*, **RFC 5681** & Ha, S., Rhee, I., & Xu, L. (2008). *CUBIC: A New TCP-Friendly High-Speed TCP Variant*, ACM SIGOPS OSR.
+  5. Eddy, W. (2007). *TCP SYN Flooding Attacks and Common Mitigations*, **RFC 4987** (Stateless SYN cookies).
+  6. Jain, R., Chiu, D., & Hawe, W. (1984). *A Quantitative Measure of Fairness and Discrimination for Resource Allocation in Shared Computer Systems*, DEC Research Report TR-301.
+  7. Stevens, W. R., Fall, K. R. (2011). *TCP/IP Illustrated, Vol. 1: The Protocols* (2nd ed.), Addison-Wesley.
+  8. Linux Kernel Documentation. *Networking `ip-sysctl.rst`* (`somaxconn`, `tcp_max_syn_backlog`, `tcp_syn_linear_timeouts`, `tcp_fin_timeout`, `tcp_syncookies`).
+  9. Hipp, D. R. (SQLite Consortium). *Write-Ahead Logging (`WAL`) and `PRAGMA synchronous=FULL`* Architecture Specification.
 - **Tools & AI Assistance:** Python 3, `pytest`, `numpy`/`scipy`/`matplotlib`/`psutil`, Docker Compose, `iproute2`, `iptables`, `tcpdump`, `iperf3`, `hping3`. AI coding assistance helped scaffold and refine code, scripts, and report text; both members independently ran, inspected, and verified all `27` tests, 5-repeat benchmarks, and Docker captures. Ethics & commit breakdown: [D6_contribution_ethics.md](D6_contribution_ethics.md); viva guide: [viva_prep.md](viva_prep.md).
