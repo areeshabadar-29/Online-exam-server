@@ -42,3 +42,18 @@
   `python -u experiments/docker_5repeat_ci.py`
 - **Single-Run Targeted Verification (`tcp_syn_linear_timeouts`, `E7` zero-retry, `E2` 7.1s pcap):**
   `python -u experiments/docker_verify_gaps.py` & `python -u experiments/docker_fix_e2_e3_e7.py`
+- **5-Repeat `E2`, `E4`, `E6`, and Fat-Pipe `cwnd`-Limited `E8` Docker CIs:**
+  `python -u experiments/docker_e2_e4_e6_e8_ci.py`
+
+---
+
+## 5. Member B Live Walkthrough & Git History Preparation (`Aleesha-786`)
+Because PR #15+ fixes were committed under Member A during joint integration testing, Member B should be ready to walk through and defend these exact files and mechanisms live:
+1. **`labnet/router_entrypoint.sh` & Docker Engine 29 `DOCKER-INTERNAL` Fix:**
+   Show lines 14–34 explaining why `internal: true` bridges block direct inter-subnet routing in Docker Engine 29, necessitating per-group aliases (`172.28.10.{2,3,4,5}`), `PREROUTING` `DNAT` (`172.28.{20,30,40,50}.2 -> 172.28.10.10`), and `POSTROUTING` `SNAT` (keeping all `clients-lab` hosts behind `172.28.10.2`).
+2. **`labnet/apply_profiles.sh` & `verify_profiles.sh`:**
+   Demonstrate live `tc qdisc show` on `exam-router` and `clients-mobile` (`tbf` rate + `netem` delay/loss) and explain `iperf3` + `ping` verification (`data/raw/profile_verification.txt`).
+3. **`loadgen/` & `experiments/process_results.py`:**
+   Explain seeded `uniform`/`poisson`/`deadline_spike` arrivals, jittered auto-save, `compute_backoff_s`, and why `jains_within_group` / `jains_per_student_across_groups` (`> 0.997`) differs mathematically from `jains_groups` (`0.877`).
+4. **Honest Git Commit Split Discussion:**
+   Acknowledge candidly that core `labnet/`, `loadgen/`, and `E2..E8` scripts are under `Aleesha-786` (`8` commits), initial commits by Member A were under `Muhammad Saad Badar` (`18` commits on shared laptop global git config), and Docker-scale validation/fixes ran under `areeshabadar-29`; be prepared to answer live code/network questions on both sides equally.
