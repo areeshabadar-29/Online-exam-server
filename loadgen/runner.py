@@ -79,6 +79,9 @@ async def run_load_scenario(
     sem = asyncio.Semaphore(max(1, max_concurrency))
     slow_count = round(clients * max(0.0, slow_ratio)) if mode == "full_exam" else 0
     slow_indices = set(rng.sample(range(clients), min(clients, slow_count))) if slow_count > 0 else set()
+    spike_ready_count = 0
+    spike_go = asyncio.Event()
+    spike_t0: float | None = None
 
     async def _run_one(idx: int) -> ClientResult:
         grp = groups[idx]
@@ -105,49 +108,77 @@ async def run_load_scenario(
             emulated_rtt_ms=emulated_rtt,
         )
         client = ExamClient(f"stu-{seed}-{idx:04d}", cfg)
+        if mode == "deadline_spike":
+            nonlocal spike_ready_count, spike_t0
+            login_ok = False
+            async with sem:
+                try:
+                    lresp = await client.login()
+                    login_ok = bool(lresp.get("ok"))
+                except Exception:
+                    login_ok = False
+            spike_ready_count += 1
+            if spike_ready_count >= clients:
+                spike_t0 = time.perf_counter()
+                spike_go.set()
+            await spike_go.wait()
+            if not login_ok or client.token is None:
+                await client.close()
+                return ClientResult(
+                    student_id=client.student_id,
+                    group=grp,
+                    completed=False,
+                    submitted=False,
+                    handshakes=client.handshakes,
+                    reconnects=client.reconnects,
+                    bytes_sent=client.bytes_sent,
+                    bytes_recv=client.bytes_recv,
+                    records=list(client.records),
+                    failure_reason="LOGIN_FAILED",
+                )
+            await asyncio.sleep(offsets[idx])
+            try:
+                sub = await client.submit()
+                ok = bool(sub.get("ok"))
+                return ClientResult(
+                    student_id=client.student_id,
+                    group=grp,
+                    completed=ok,
+                    submitted=ok,
+                    handshakes=client.handshakes,
+                    reconnects=client.reconnects,
+                    bytes_sent=client.bytes_sent,
+                    bytes_recv=client.bytes_recv,
+                    records=list(client.records),
+                    failure_reason="" if ok else str(sub.get("error_code", "SUBMIT_FAILED")),
+                )
+            except Exception as exc:
+                await client.close()
+                return ClientResult(
+                    student_id=client.student_id,
+                    group=grp,
+                    completed=False,
+                    submitted=False,
+                    handshakes=client.handshakes,
+                    reconnects=client.reconnects,
+                    bytes_sent=client.bytes_sent,
+                    bytes_recv=client.bytes_recv,
+                    records=list(client.records),
+                    failure_reason=str(exc),
+                )
+
         async with sem:
             if mode == "login_burst":
                 return await client.run_login_only(start_delay_s=offsets[idx])
             if mode in ("persistent", "per_request", "request_burst"):
                 return await client.run_request_burst(num_saves, start_delay_s=offsets[idx])
-            if mode == "deadline_spike":
-                # Login upfront or quickly, then submit inside the spike window.
-                await client.login()
-                await asyncio.sleep(offsets[idx])
-                try:
-                    sub = await client.submit()
-                    ok = bool(sub.get("ok"))
-                    return ClientResult(
-                        student_id=client.student_id,
-                        group=grp,
-                        completed=ok,
-                        submitted=ok,
-                        handshakes=client.handshakes,
-                        reconnects=client.reconnects,
-                        bytes_sent=client.bytes_sent,
-                        bytes_recv=client.bytes_recv,
-                        records=list(client.records),
-                        failure_reason="" if ok else str(sub.get("error_code", "SUBMIT_FAILED")),
-                    )
-                except Exception as exc:
-                    await client.close()
-                    return ClientResult(
-                        student_id=client.student_id,
-                        group=grp,
-                        completed=False,
-                        submitted=False,
-                        handshakes=client.handshakes,
-                        reconnects=client.reconnects,
-                        bytes_sent=client.bytes_sent,
-                        bytes_recv=client.bytes_recv,
-                        records=list(client.records),
-                        failure_reason=str(exc),
-                    )
             return await client.run_full_exam(start_delay_s=offsets[idx])
 
     t_start = time.perf_counter()
     results = await asyncio.gather(*(_run_one(i) for i in range(clients)))
-    elapsed_s = time.perf_counter() - t_start
+    t_end = time.perf_counter()
+    elapsed_s = t_end - t_start
+    spike_elapsed_s = (t_end - spike_t0) if spike_t0 is not None else elapsed_s
 
     all_records = [rec for res in results for rec in res.records]
     all_records.sort(key=lambda r: r.timestamp)
@@ -176,6 +207,7 @@ async def run_load_scenario(
         "group_mode": group_mode,
         "seed": seed,
         "elapsed_s": round(elapsed_s, 4),
+        "spike_elapsed_s": round(spike_elapsed_s, 4),
         "completed_clients": completed,
         "submitted_clients": submitted,
         "failed_clients": clients - completed,

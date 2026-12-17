@@ -23,7 +23,13 @@ services:
       SERVER_CMD: "${SERVER_CMD:-python server_async.py --host 0.0.0.0 --port 9000 --db /data/exam.db --flush-policy group_commit --metrics-csv /results/server_metrics.csv}"
     volumes:
       - ../data:/results
+      - ../store.py:/app/store.py
+      - ../server_common.py:/app/server_common.py
+      - ../server_async.py:/app/server_async.py
       - ../server_pool.py:/app/server_pool.py
+      - ../server_threaded.py:/app/server_threaded.py
+      - ../experiments/record_settings.py:/app/experiments/record_settings.py
+      - ../SETTINGS.md:/app/SETTINGS.md
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
@@ -85,6 +91,7 @@ services:
       EXTRA_IPS: "${LAB_EXTRA_IPS:-172.28.20.11/24,172.28.20.12/24}"
     volumes:
       - ../metrics.py:/app/metrics.py
+      - ../loadgen:/app/loadgen
       - ../data:/app/data
       - ../figures:/app/figures
       - ../SETTINGS.md:/app/SETTINGS.md
@@ -115,6 +122,7 @@ services:
       EXTRA_IPS: "${HOSTEL_EXTRA_IPS:-172.28.30.11/24,172.28.30.12/24}"
     volumes:
       - ../metrics.py:/app/metrics.py
+      - ../loadgen:/app/loadgen
       - ../data:/app/data
       - ../figures:/app/figures
     networks:
@@ -144,6 +152,7 @@ services:
       EXTRA_IPS: "${MOBILE_EXTRA_IPS:-172.28.40.11/24,172.28.40.12/24}"
     volumes:
       - ../metrics.py:/app/metrics.py
+      - ../loadgen:/app/loadgen
       - ../data:/app/data
       - ../figures:/app/figures
     networks:

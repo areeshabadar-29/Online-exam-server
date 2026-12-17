@@ -175,13 +175,13 @@ def run_distributed_load(
         n_lab, n_hostel, n_mobile = total_clients, 0, 0
 
     specs = [
-        ("clients-lab", "172.28.20.2", "172.28.20.10,172.28.20.11,172.28.20.12", "lab", n_lab),
-        ("clients-hostel", "172.28.30.2", "172.28.30.10,172.28.30.11,172.28.30.12", "hostel", n_hostel),
-        ("clients-mobile", "172.28.40.2", "172.28.40.10,172.28.40.11,172.28.40.12", "mobile", n_mobile),
+        ("clients-lab", "172.28.20.2", "172.28.20.10,172.28.20.11,172.28.20.12", "lab", n_lab, 1000),
+        ("clients-hostel", "172.28.30.2", "172.28.30.10,172.28.30.11,172.28.30.12", "hostel", n_hostel, 2000),
+        ("clients-mobile", "172.28.40.2", "172.28.40.10,172.28.40.11,172.28.40.12", "mobile", n_mobile, 3000),
     ]
 
-    def _run_svc(spec: tuple[str, str, str, str, int]) -> dict[str, Any]:
-        svc, host, src_ips, grp, cnt = spec
+    def _run_svc(spec: tuple[str, str, str, str, int, int]) -> dict[str, Any]:
+        svc, host, src_ips, grp, cnt, seed_val = spec
         if cnt <= 0:
             return {"clients": 0, "completed_clients": 0, "submitted_clients": 0, "ok_records": 0, "error_records": 0}
         flags = [
@@ -193,6 +193,7 @@ def run_distributed_load(
             "--arrival-mode", arrival_mode,
             "--burst-window", str(burst_window),
             "--group", grp,
+            "--seed", str(seed_val),
             "--source-ips", src_ips,
             "--saves", str(saves),
             "--disconnect-prob", str(disconnect_prob),

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import concurrent.futures
+import sqlite3
 import time
 from pathlib import Path
 
-from protocol import ERR_ALREADY_SUBMITTED, ERR_EXPIRED
+from protocol import ERR_ALREADY_SUBMITTED, ERR_EXPIRED, ERR_INTERNAL, MSG_SAVE
+from server_common import ConnectionContext, ExamServerCore
 from session import SessionManager
 from store import ExamStore
 
@@ -109,3 +111,51 @@ def test_authoritative_timer_expiration(tmp_path: Path) -> None:
     assert save_resp["ok"] is False
     assert save_resp["error_code"] == ERR_EXPIRED
     store.close()
+
+
+def test_failed_commit_sends_no_ack_and_preserves_state(tmp_path: Path) -> None:
+    """If COMMIT/fsync raises I/O failure, server emits ERROR (never ACK) and state is absent."""
+    db_path = tmp_path / "fsync_fail.db"
+    core = ExamServerCore(db_path=db_path, flush_policy="per_save")
+    ctx = ConnectionContext(conn_id=1, peer_ip="127.0.0.1")
+    login_resp = core.handle_message(
+        ctx,
+        {"type": "LOGIN", "seq": 1, "student_id": "stu-io", "exam_id": "CSC340-MIDTERM"},
+    )
+    assert login_resp["ok"] is True
+    token = login_resp["token"]
+
+    orig_execute_batch = core.store._execute_batch
+
+    def failing_commit(conn: sqlite3.Connection, batch: list) -> None:
+        try:
+            conn.execute("ROLLBACK;")
+        except sqlite3.Error:
+            pass
+        exc = sqlite3.OperationalError("simulated fsync EIO failure")
+        for op in batch:
+            if not op.future.done():
+                op.future.set_exception(exc)
+
+    core.store._execute_batch = failing_commit  # type: ignore[method-assign]
+    resp = core.handle_message(
+        ctx,
+        {
+            "type": "SAVE",
+            "seq": 2,
+            "token": token,
+            "question_id": "Q1",
+            "answer": "LostOnDiskError",
+        },
+    )
+    assert resp["ok"] is False
+    assert resp["error_code"] == ERR_INTERNAL
+    assert resp["type"] != MSG_SAVE
+
+    # Restore normal commit and reopen DB: failed write must not exist on recovery.
+    core.store._execute_batch = orig_execute_batch  # type: ignore[method-assign]
+    core.close()
+
+    reopened = ExamStore(db_path, flush_policy="per_save")
+    assert reopened.count_all_saved_answers() == 0
+    reopened.close()

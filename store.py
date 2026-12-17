@@ -14,6 +14,10 @@ from typing import Any, Callable, Literal
 
 FlushPolicy = Literal["per_save", "group_commit"]
 
+
+class WriteQueueFullError(RuntimeError):
+    """Raised when the bounded durable write queue rejects an overload write."""
+
 DEFAULT_PAPER_QUESTIONS = [
     {
         "question_id": f"Q{i}",
@@ -44,8 +48,9 @@ class ExamStore:
         *,
         flush_policy: FlushPolicy = "per_save",
         group_commit_ms: float = 5.0,
-        group_commit_max_batch: int = 64,
+        group_commit_max_batch: int = 512,
         synchronous: str = "FULL",
+        max_write_queue: int = 0,
     ) -> None:
         if flush_policy not in ("per_save", "group_commit"):
             raise ValueError(f"Invalid flush_policy: {flush_policy!r}")
@@ -56,6 +61,7 @@ class ExamStore:
         self.group_commit_s = max(0.001, group_commit_ms / 1000.0)
         self.group_commit_max_batch = max(1, group_commit_max_batch)
         self.synchronous = synchronous
+        self.max_write_queue = max(0, max_write_queue)
 
         self._write_queue: queue.Queue[_WriteOp | None] = queue.Queue()
         self._commits_total = 0
@@ -84,6 +90,7 @@ class ExamStore:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute(f"PRAGMA synchronous={self.synchronous};")
+        conn.execute("PRAGMA wal_autocheckpoint=4000;")
         conn.execute("PRAGMA busy_timeout=5000;")
         conn.execute("PRAGMA foreign_keys=ON;")
 
@@ -229,6 +236,10 @@ class ExamStore:
         """Submit a write callback to the durable writer thread and block until committed."""
         if self._closed:
             raise RuntimeError("ExamStore is closed")
+        if self.max_write_queue > 0 and self._write_queue.qsize() >= self.max_write_queue:
+            raise WriteQueueFullError(
+                f"Durable write queue depth exceeded ({self.max_write_queue})"
+            )
         fut: concurrent.futures.Future[Any] = concurrent.futures.Future()
         self._write_queue.put(_WriteOp(fn=fn, future=fut))
         return fut.result()
