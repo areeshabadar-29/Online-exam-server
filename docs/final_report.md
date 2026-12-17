@@ -20,12 +20,12 @@ During a synchronous university mid-term examination, **2,000 students** connect
 
 | Requirement | Design Target | Measured Outcome (`V3` + default `group_commit`, 5-Repeat Docker 95% CI) | Status |
 | :--- | :--- | :--- | :---: |
-| Start-of-exam login (`2,000` in `60 s`) | `p95 < 2 s`, `< 0.5%` failures | **`2,000 / 2,000`** completed, `0` kernel overflows/drops (`somaxconn=1024`) | Met |
-| Concurrent scale (`E1`, `2,000` sockets) | Low RAM, CPU, FD budget | `V3`: **`2,000.0 ± 0.0`** completed, **`68.44 ± 0.91 MB` RSS**, `66` threads, **`0.0` errors** | Met |
-| Deadline spike (`2,000` in `5 s`) | All ACKed **`< 10 s`**, `0` lost | Default `group_commit`: **`2,000.0 ± 0.0`** in **`5.253 ± 0.464 s`** (`p95 = 56.81 ms`, `0` errs) | Met |
+| Start-of-exam login (`E2`, `2,000` in `60 s`) | `p95 < 2 s`, `< 0.5%` failures | **`2,000.0 ± 0.0`**, **`0.0 ± 0.0`** overflows/drops (`somaxconn=1024`) vs `764.8 ± 417.3` drops at `16` | Met |
+| Concurrent scale (`E1`, `2,000` sockets) | Low RAM, CPU, FD budget | `V3`: **`2,000.0 ± 0.0`**, **`68.44 ± 0.91 MB` RSS** (`5.5x` less than `V1`), `66` threads, **`0.0` errors** | Met |
+| Deadline spike (`E3`, `2,000` in `5 s`) | All ACKed **`< 10 s`**, `0` lost | Default `group_commit`: **`2,000.0 ± 0.0`** in **`5.253 ± 0.464 s`** (`0` errs); `per_save` fails `2,000` | Met with conditions |
 | Durability under `SIGKILL` (`E5`) | **`0`** lost / duplicate answers | **`200 / 200`** recovered (`LOST=0`) in Docker; **`1,200 / 1,200`** (`0` lost, `0` dup) local CI | Met |
-| Comparable-path fairness (`E6`) | Jain's index `>= 0.9` | Within-path Jain's index **`> 0.99`**; per-client **`0.9981 ± 0.0004`** | Met |
-| SYN-flood NAT protection (`E7`) | Legit NAT stays usable | Zero-retry 5-repeat CI: **`50.0 ± 0.0 / 50`** (`p95 = 162.97 ms`) vs **`0.0 ± 0.0 / 50`** off | Met |
+| Comparable-path fairness (`E6`) | Jain's index `>= 0.9` | Docker `5`-repeat CI (`200` clients): **`0.9977–0.9982`** within-path; **`0.9979 ± 0.0004`** per-client | Met |
+| SYN-flood NAT protection (`E7`) | Legit NAT stays usable | Controlled `somaxconn=16` + router `RST` drop + `max_retries=0`: **`50.0 ± 0.0`** vs **`0.0 ± 0.0 / 50`** | Met with conditions |
 
 ---
 
@@ -43,7 +43,7 @@ Five RFC mechanisms directly govern exam-server stability and tail latency:
    Classic RFC 6298 initializes `RTO = 1 s` and doubles it exponentially (`1 s, 2 s, 4 s, ...`, cumulative `~1, 3, 7 s`). Modern Linux kernels introduce `net.ipv4.tcp_syn_linear_timeouts` (verified **`= 4`** inside our `Linux 6.18.58.1` Docker containers alongside `tcp_syn_retries = 6` and `tcp_rto_min_us = 200000`), emitting **linear `~1.02 s` SYN retries first before switching to exponential doubling**. Our `data/pcaps/e2_syn_retrans.pcap` capture directly observes this exact kernel sequence (`~1.02 s` gaps through `5.112 s`, then doubling to `+2.015 s` at `7.127 s`).
 
 4. **Congestion Control Under Wireless Loss (RFC 5681):**  
-   Loss-based congestion control (`cubic`, `reno`) treats random cellular packet drops (`2%` in `clients-mobile`) as buffer congestion, cutting `cwnd`/`ssthresh` (`rto = 408 ms` via `ss -tin`). Across multi-MSS transfers (`72 KB` per student), `CUBIC` recovers throughput variance `3.8x` more tightly than `Reno` (`p95 = 9.55 ± 0.21 s` vs. `10.29 ± 0.80 s`).
+   Loss-based congestion control (`cubic`, `reno`) treats random packet drops (`1.5%–2%`) as congestion, halving `cwnd`/`ssthresh` (`rto = 408 ms` via `ss -tin`). In our lossy Docker tests (`1.5%–2%` loss, `120 ms` RTT), Mathis bounds steady `cwnd` near `~10 MSS` inside `CUBIC`'s TCP-friendly region, producing overlapping 95% CIs between `cubic` and `reno` (**no statistically significant difference**).
 
 5. **Stateless SYN Cookies (RFC 4987):**  
    Under forged or RST-suppressed `SYN` floods filling the `SYN_RECV` queue, `net.ipv4.tcp_syncookies = 1` encodes connection state cryptographically into the `SYN-ACK` Initial Sequence Number without allocating kernel socket memory until the client's `ACK` returns, preventing `TCPReqQFullDrop` lockout of legitimate NAT users.
@@ -152,7 +152,7 @@ To evaluate `V2` fairly against `V1` and `V3`, all four server variants ran **5 
 | `v2_pool64_distinct_seeds` (`1000/2000/3000`) | `V2 Pool (64)` | `2,000 / 2,000` | `12,000` | `0.0%` (`0`) | `827.87 req/s` | Workers free fast only when clients do not sleep |
 | **`v3_distinct_seeds_2048`** | **`V3 Asyncio`** | **`2,000 / 2,000`** | **`12,000`** | **`0.0%` (`0`)** | **`842.70 req/s`** | **Fastest & `0` errors in both persistent & burst modes** |
 
-**Why `V3` Wins Fairly:** Under realistic persistent sessions (Table 5.1a), `V2 Pool (64)` drops `40%` of students (`1,201/2,000`) because sleeping TCP sockets hold worker threads head-of-line. Tuning `V2` to `pool = 256` recovers `2,000/2,000` completion, yet still incurs `762.2` retry errors and lags `V3`'s throughput (`441.3` vs. `768.5 req/s`) at higher RAM (`81.45` vs. `68.44 MB`). `V1` completes `2,000` only by spawning `1,445.6` threads and burning **`374.99 ± 18.29 MB` RSS (`5.5x` `V3`)**. Fixing the shared-`seed=42` collision and equalizing `max_in_flight=2048` also eliminated the `761 BUSY` errors and earlier `24%` error artifact cleanly. *(Local 5-repeat 50-client CI shows the same ordering: `V3` `267.61 req/s` > `V1` `193.01` > `V2` `142.48`.)*
+**Why `V3` Wins on Resource Efficiency & Stability:** Under realistic persistent sessions (Table 5.1a), `V2 Pool (64)` drops `40%` of students (`1,201/2,000`) because sleeping TCP sockets pin worker threads head-of-line. Tuning `V2` to `pool = 256` restores `2,000/2,000` completion, yet still incurs `762.2 ± 115.7` retry errors and lower throughput (`441.28 ± 18.03` vs. `V3`'s `768.48 ± 188.91 req/s`) at higher RAM (`81.45` vs. `68.44 MB`). Between `V3` and `V1`, throughput 95% CIs overlap (`768.48 ± 188.91` vs. `645.81 ± 110.95 req/s`); **`V3`'s decisive, statistically separated advantages are `5.5x` lower RAM (`68.44 ± 0.91` vs. `374.99 ± 18.29 MB`), `21.9x` fewer threads (`66` vs. `1,445.6 ± 337`), `2.4x` fewer FDs (`2,132` vs. `5,052`), and `0.0` errors across all 5 repeats**. Fixing shared `seed=42` collisions and equalizing `max_in_flight=2048` also eliminated the earlier `761 BUSY` / `24%` error artifacts. *(Local 5-repeat 50-client CI: `V3` `267.61 req/s` > `V1` `193.01` > `V2` `142.48`.)*
 
 ![E1 Concurrency Comparison](../figures/e1_concurrency.png)
 
@@ -179,19 +179,22 @@ In Docker (`docker_e3_e5.json`), `200` students acknowledged `600` saves (`ACKED
 
 ## 6. Network & Transport Evidence (`E2`, `E4`, `E6`, `E7`, `E8`)
 
-### 6.1 `E2` — Login Burst Backlog Sweep & Linear-Then-Exponential SYN Retries
-- **Kernel Backlog Sweep (`docker_e2_burst.json`, `2,000` logins):** At `somaxconn = 16, --backlog 16` (`5 s` burst), `nstat` recorded **`1,036` `TcpExtListenOverflows`** and **`1,036` `TcpExtListenDrops`** (`ss -ltn Send-Q = 16`, `56` errors). Raising `somaxconn` to `128` (`10 s`) and `1024` (`60 s`) eliminated all kernel drops (**`0` overflows, `0` drops, `2,000/2,000` completed, `0` errors**). Local 5-repeat CI setup `p95` improved from `6.66 ± 3.50 ms` (`backlog=8`) to `4.48 ± 1.60 ms` (`backlog=64`).
+### 6.1 `E2` — Login Burst Backlog Sweep (5-Repeat Docker CI) & SYN Retransmissions
+- **5-Repeat Kernel Backlog Sweep (`2,000` logins, `docker_e2_e4_e6_e8_ci.json`):** At `somaxconn = 16, --backlog 16` (`5 s` burst), `nstat` measured **`764.8 ± 417.3` `TcpExtListenOverflows`** and **`764.8 ± 417.3` `TcpExtListenDrops`** (`188.6 ± 199.7` retry errors; single run peaked at `1,036`, `ss -ltn Send-Q = 16`). At `somaxconn = 1024, --backlog 1024` (`10 s`), all 5 repeats recorded **`0.0 ± 0.0` overflows, `0.0 ± 0.0` drops, and `0.0 ± 0.0` errors** (`2,000.0 ± 0.0` completed). Local 5-repeat CI (`exp_e2_start_burst.py`) confirmed setup `p95 = 6.66 ± 3.50 ms` (`backlog=8`) vs. `4.48 ± 1.60 ms` (`backlog=64`).
 - **SYN Retransmission Capture (`data/pcaps/e2_syn_retrans.pcap`, `28,824` bytes, `320` lines, `20` multi-retry chains):** Dropping returning `SYN-ACK`s at `exam-router` revealed Linux `6.18.58.1` (`net.ipv4.tcp_syn_linear_timeouts = 4`): client `src_port 45512` transmitted `SYN` (`0.000 s`), four linear retries through **`5.112 s`** (`+1.014, +1.024, +1.024, +1.024, +1.026 s`), and its first doubled step **`+2.015 s` (`7.127 s` cumulative)**.
 
 ![E2 Start Burst](../figures/e2_start_burst.png)
 
-### 6.2 `E4` — `TIME_WAIT` Placement & Persistent Reuse (`e4_time_wait.pcap`)
-Short-lived `per_request` bursts pushed Docker `ss -s` server sockets to **`timewait 2,550`** (`330` handshakes local CI: `286.0 ± 45.48` client-close / `297.8 ± 38.77` server-close peak `TIME_WAIT`). Persistent client-close (`e4_time_wait.pcap`, `1,109,268` bytes, `1,120` FINs sent by `172.28.10.2`) kept Docker server **`timewait 0`** and cut TCP handshakes **`11x`** (`30` vs. `330`).
+### 6.2 `E4` — `TIME_WAIT` Placement & Persistent Reuse (`5`-Repeat Docker CI + `e4_time_wait.pcap`)
+Across `5` Docker repeats (`40` clients × `4` saves, `docker_e2_e4_e6_e8_ci.json`), `persistent_client_close` executed **`40.0 ± 0.0` handshakes** (`0.0 ± 0.0` server `TIME_WAIT`, `40.0 ± 0.0` client `TIME_WAIT`), whereas `per_request` modes executed **`280.0 ± 0.0` handshakes (`7.0x` higher SYN/port churn)** and accumulated `269.2 ± 21.6` client `TIME_WAIT` sockets (`per_request_server_close` had `0.0` server `TIME_WAIT` here because `loadgen` closes actively right after receiving responses; under rapid unthrottled bursts in `docker_captures_detail.json`, server `ss -s` peaked at **`timewait 2,550`** vs. `0` persistent, while `e4_time_wait.pcap` (`1,109,268` bytes, `1,120` FINs) confirms client `172.28.10.2` emits `FIN` first).
 
 ![E4 TIME_WAIT](../figures/e4_time_wait.png)
 
-### 6.3 `E6` — Heterogeneous Fairness, Dead Peers & Lossy Mobile (`e6_mobile_loss.pcap`)
-Local 5-repeat CI (`exp_e6_heterogeneous.py`, `60` clients) measured `lab p95 = 329.16 ± 43.25 ms`, `hostel p95 = 359.79 ± 48.51 ms`, `mobile p95 = 443.66 ± 51.37 ms`. Unweighted group-total fairness (`0.8838`) reflects unequal group sizes (`50%/30%/20%`, mathematically capped at `0.8772`), whereas comparable-path fairness (`jains_within_group > 0.99`) and per-client fairness (`0.9981 ± 0.0004`) exceed `0.9`. Linux `ss -o` verified live keep-alive timers (`timer:(keepalive,57sec,0)`), `read_timeout = 45 s` catches silent half-open drops `2.4x` faster than `110 s` keep-alive (`1.503 s` at `1.5 s` timeout), and `ss -tin` caught mobile `2%` loss reducing `cwnd: 7, ssthresh: 7, rto: 408`.
+### 6.3 `E6` — Heterogeneous Fairness, Latency & Dead Peers (`5`-Repeat Docker `tc`+NAT CI)
+Across `5` repeats of `200` mixed students (`100` lab, `60` hostel, `40` mobile, `slow_ratio=2%` so `196.0 ± 0.0` non-Slowloris clients finish) inside real `tc`+NAT Docker (`docker_e2_e4_e6_e8_ci.json`):
+- **Within-Path & Per-Client Fairness (`>= 0.9` Met):** `jains_lab = 0.9980 ± 0.0010`, `jains_hostel = 0.9977 ± 0.0008`, `jains_mobile = 0.9982 ± 0.0016`, `jains_per_student_across_groups = 0.9999 ± 0.0001`, `jains_clients = 0.9979 ± 0.0004` (while unweighted aggregate `jains_groups = 0.8769 ± 0.0029` simply mirrors `50%/30%/20%` group sizes).
+- **Group `p95` Latency (`tc`+NAT Docker vs. Local CI):** Docker 200-client `5`-repeat means ordered `lab` (`511.45 ± 798.09 ms`) < `hostel` (`588.32 ± 801.17 ms`) < `mobile` (`863.22 ± 775.71 ms`, reflecting `1` tail-jitter outlier run out of `5`; median/local 60-client CI was `329.16 ± 43.25`, `359.79 ± 48.51`, `443.66 ± 51.37 ms`).
+- **Keep-Alive & Mobile Loss (`e6_mobile_loss.pcap`):** Linux `ss -o` observed active keepalive timers (`57sec`), `read_timeout = 45 s` catches half-open drops `2.4x` faster than `110 s` keepalive (`1.503 s` at `1.5 s` timeout), and `ss -tin` recorded mobile loss cutting `cwnd: 7, ssthresh: 7, rto: 408`.
 
 ![E6 Heterogeneous](../figures/e6_heterogeneous.png)
 
@@ -208,14 +211,14 @@ Enabling SYN cookies eliminates `138k` queue drops cleanly and lifts legitimate 
 
 ![E7 Security](../figures/e7_security.png)
 
-### 6.5 `E8` — `TCP_NODELAY`, Socket Buffers & 5-Repeat Bulk `cubic` vs. `reno`
+### 6.5 `E8` — `TCP_NODELAY`, Socket Buffers & Congestion Control (`cubic` vs. `reno`, 5-Repeat CIs)
 - **`TCP_NODELAY` & Buffers (`e8_nodelay_{on,off}.pcap`):** Disabling `TCP_NODELAY` caused `54.2 ms` Delayed-ACK stalls (`ato:40`, `p95 = 564.14` vs. `464.27 ms`); oversized `256 KiB` socket buffers degraded goodput (`92.43` vs. `123.02 req/s`) compared to kernel autotuning (`ss -tm`: `rb131072, tb87040`).
-- **Multi-MSS Mobile Congestion Control (`5`-repeat CI, `25` mobile students × `72 KB` per flow, `2%` loss):** WSL2 kernel `6.18.58.1` supports only `reno` and `cubic` (`tcp_bbr` module unavailable). While tiny `< 1 MSS` RPCs finished inside initial `cwnd = 10` (`172.51` vs `173.82 ms`), multi-MSS `72 KB` answer transfers revealed **`cubic`'s congestion-recovery advantage over `reno`**:
+- **Congestion Control Comparison (2 Mbps Mobile Queue vs. 100 Mbps Fat-Pipe `cwnd` Regime):** WSL2 kernel `6.18.58.1` supports only `reno` and `cubic` (`tcp_bbr` kernel module unavailable; `BBR` was not tested). Both multi-MSS regimes gave **no statistically significant difference between `cubic` and `reno`** (all 95% CIs overlap):
 
-| Algorithm (`clients-mobile`, `2%` loss, 5 repeats) | Mean Latency (`ms ± 95% CI`) | Tail `p95` Latency (`ms ± 95% CI`) | Bulk Goodput (`kbps ± 95% CI`) |
-| :--- | :---: | :---: | :---: |
-| **`cubic`** *(recommended default)* | **`8,349.92 ± 278.02`** | **`9,551.69 ± 211.47`** | **`1,293.40 ± 97.01`** |
-| `reno` | `8,723.43 ± 288.07` | `10,286.24 ± 798.80` (`3.8x` wider CI) | `1,283.55 ± 68.62` |
+| Benchmark Regime (`5` Docker repeats each) | `cubic` Goodput / Latency (`mean ± 95% CI`) | `reno` Goodput / Latency (`mean ± 95% CI`) | Physical Interpretation |
+| :--- | :---: | :---: | :--- |
+| **Mobile `2 Mbps` (`25 × 72 KB`, `2%` loss)** | `1,293.40 ± 97.01 kbps` (`p95 = 9.55 ± 0.21 s`) | `1,283.55 ± 68.62 kbps` (`p95 = 10.29 ± 0.80 s`) | `25` flows saturate shared `2 Mbps` `tbf` pipe (`~8.5 s` queue) |
+| **Fat-Pipe `100 Mbps` (`2 × 960 KB`, `120 ms` RTT, `1.5%` loss)** | `1,422.73 ± 140.53 kbps` (`11.62 ± 1.52 s`) | `1,358.14 ± 164.33 kbps` (`12.00 ± 1.29 s`) | Even unthrottled, `1.5%` loss bounds Mathis `cwnd` near `~10 MSS` (CUBIC TCP-friendly zone) |
 
 ![E8 TCP Tuning](../figures/e8_tcp_tuning.png)
 
@@ -239,9 +242,9 @@ Enabling SYN cookies eliminates `138k` queue drops cleanly and lifts legitimate 
 ## 8. What Did Not Meet Target and Why
 
 1. **`per_save` at `2,000` Deadline Submits:** Unbounded `per_save` collapsed (`0/2,000` timeouts) and bounded `per_save` (`q=24`) submitted `532.4 ± 33.6 / 2,000` (`p95 = 402.78 ms`) because single-writer `PRAGMA synchronous=FULL` `fsync()` on WSL2 virtual storage sustains only `~85–190` serial commits/s. Consequently, we switched the default CLI policy to `group_commit` (`batch=512`), which retains identical pre-`ACK` `synchronous=FULL` durability while meeting the `< 10 s` target across all 5 repeats (`5.253 ± 0.464 s`).
-2. **`V2` Thread Pool (`pool = 64`) on Persistent Sockets:** Idle persistent connections saturate 64 blocking worker threads (`60.1%` completion, `6,294.6` errors). Raising `pool = 256` restores `100%` completion but still yields `762.2` retry errors and `441.28 req/s` vs. `V3`'s `768.48 req/s` (`0` errors).
-3. **`BBR` Congestion Control Unavailable:** WSL2 Linux kernel `6.18.58.1` omits the `tcp_bbr` module (`tcp_available_congestion_control = reno cubic`), preventing a `bbr` run; instead, 5-repeat multi-MSS bulk benchmarks confirmed `cubic`'s lower tail latency (`9.55 s` vs `10.29 s` p95) over `reno`.
-4. **Hardware Power-Loss & `fsync` Virtualization Limits:** `E5` verified process crashes (`SIGKILL`) and simulated `COMMIT` failure (`OperationalError`), while `fsync` timings reflect WSL2 virtual disk behavior rather than bare-metal enterprise NVMe drives.
+2. **`V2` Thread Pool (`pool = 64`) on Persistent Sockets:** Idle persistent connections saturate 64 blocking worker threads (`60.1%` completion, `6,294.6` errors). Raising `pool = 256` restores `100%` completion but still yields `762.2` retry errors and `441.28 req/s` vs. `V3`'s `68.44 MB` / `66`-thread footprint (`0` errors; throughput CIs vs. `V1` overlap).
+3. **`BBR` Untested & `cubic` vs. `reno` Equivalence:** WSL2 kernel `6.18.58.1` omits `tcp_bbr`, so `BBR` was not tested (a bare-metal/cloud Linux VM with `tcp_bbr` is required). Across both `2 Mbps` mobile (`2%` loss) and `100 Mbps` fat-pipe (`120 ms` RTT, `1.5%` loss) multi-MSS 5-repeat Docker CIs, `cubic` and `reno` showed no statistically significant difference due to `~10 MSS` loss-limited `cwnd` bounds.
+4. **Hardware Power-Loss, `fsync` Virtualization & Controlled Flood Boundaries:** `E5` verified `SIGKILL` process crashes and simulated `COMMIT` failure (`OperationalError`), while `fsync` timings reflect WSL2 virtual disks rather than bare-metal NVMe drives; `E7` proves kernel SYN cookies under controlled `somaxconn=16` + router `RST` drop + `max_retries=0` (`p95 = 162.97 ± 130.59 ms` cookies-on), whereas `max_retries=5` masks queue drops cleanly (`49/50`).
 
 ---
 

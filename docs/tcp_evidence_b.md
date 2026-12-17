@@ -9,12 +9,12 @@
 
 ---
 
-## Item 1: Listen Backlog & Accept Queue (`E2`, 2,000 Clients in Docker)
+## Item 1: Listen Backlog & Accept Queue (`E2`, 5-Repeat Docker 2,000-Client CIs)
 
-- **Captured counters (`data/raw/docker_e2_burst.json`):**
-  - `somaxconn=16, backlog=16, win=5.0s` (`2,000` logins): `ss -ltn` reported `Send-Q = 16`; `nstat -az` measured **`TcpExtListenOverflows = 1,036`** and **`TcpExtListenDrops = 1,036`** (`error_records = 56`, `/proc/net/sockstat`: `tw 1078`).
+- **Captured counters (`data/raw/docker_e2_burst.json` + 5-repeat CIs in `data/raw/docker_e2_e4_e6_e8_ci.json`):**
+  - `somaxconn=16, backlog=16, win=5.0s` (`2,000` logins, 5 Docker repeats): **`TcpExtListenOverflows = 764.8 ± 417.3`**, **`TcpExtListenDrops = 764.8 ± 417.3`**, `error_records = 188.6 ± 199.7` (single run reached `1,036` overflows, `ss -ltn Send-Q = 16`, `/proc/net/sockstat`: `tw 1078`).
   - `somaxconn=128, backlog=128, win=10.0s`: `TcpExtListenOverflows = 0`, `TcpExtListenDrops = 0`, `error_records = 10`.
-  - `somaxconn=1024, backlog=1024, win=60.0s`: **`TcpExtListenOverflows = 0`**, **`TcpExtListenDrops = 0`**, `2,000/2,000` completed with `0` errors.
+  - `somaxconn=1024, backlog=1024, win=10.0s` (5 Docker repeats): **`TcpExtListenOverflows = 0.0 ± 0.0`**, **`TcpExtListenDrops = 0.0 ± 0.0`**, `error_records = 0.0 ± 0.0`, `2,000.0 ± 0.0` completed.
 - **Interpretation:** Bursts exceeding `min(backlog, somaxconn)` overflow the completed-accept queue and increment `ListenOverflows`/`ListenDrops`. Raising both to `1024` eliminates accept drops.
 
 ---
@@ -77,11 +77,12 @@
 
 - **Captured `clients-mobile` `ss -tin` (`2 Mbps, 60±20 ms, 2%` loss, `data/pcaps/e6_mobile_loss.pcap` `300,106` bytes):**
   `cubic wscale:10,10 rto:408 rtt:141.418/46.74 ato:40 mss:1448 cwnd:7 ssthresh:7 bytes_sent:1904 bytes_retrans:243 bytes_acked:1661 retrans:0/1 minrtt:121`
-- **Available Kernel Algorithms (`reno` vs `cubic` 5-Repeat 95% CI in Docker, `docker_5repeat_ci.json`):**
+- **Available Kernel Algorithms (`reno` vs `cubic` 5-Repeat 95% CIs in Docker, `docker_5repeat_ci.json` & `docker_e2_e4_e6_e8_ci.json`):**
   `sysctl net.ipv4.tcp_available_congestion_control = reno cubic` (`tcp_bbr` module is unavailable in WSL2 kernel `6.18.58.1`).
-  - **Short exam RPCs (`30` clients x `6` small saves):** `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) and `reno` (`mean = 173.82 ms, p95 = 429.71 ms`) behave similarly inside Initial Congestion Window (`cwnd = 10`).
-  - **Multi-MSS bulk transfers (`25` mobile students x `3 x 24 KB = 72 KB` per flow, 5 repeats):** **`cubic`** achieved `mean = 8,349.92 ± 278.02 ms`, **`p95 = 9,551.69 ± 211.47 ms`**, `goodput = 1,293.40 ± 97.01 kbps` vs **`reno`** (`mean = 8,723.43 ± 288.07 ms`, **`p95 = 10,286.24 ± 798.80 ms`**, `goodput = 1,283.55 ± 68.62 kbps`), confirming `CUBIC`'s tighter tail latency and `3.8x` narrower CI under `2%` wireless loss.
-- **Comparable-path fairness (`exp_e6_heterogeneous.py`):** Within each homogeneous path (`jains_within_group`), fairness exceeds `0.99`, and per-client fairness is `0.9981 ± 0.0004`.
+  - **Short exam RPCs (`30` clients x `6` small saves):** `cubic` (`mean = 172.51 ms, p95 = 449.12 ms`) and `reno` (`mean = 173.82 ms, p95 = 429.71 ms`) finish within Initial Congestion Window (`cwnd = 10`).
+  - **Multi-MSS 2 Mbps mobile transfers (`25` students x `72 KB`, 5 repeats):** `cubic` (`p95 = 9,551.69 ± 211.47 ms`, `goodput = 1,293.40 ± 97.01 kbps`) vs `reno` (`p95 = 10,286.24 ± 798.80 ms`, `goodput = 1,283.55 ± 68.62 kbps`) — overlapping 95% CIs (`~8.5 s` delay reflects 25 flows sharing the `2 Mbps` `tbf` pipe).
+  - **Fat-pipe `cwnd`-limited transfers (`100 Mbps` bridge, `120 ms` RTT, `1.5%` loss, `2` flows x `960 KB`, 5 repeats):** `cubic` (`goodput = 1,422.73 ± 140.53 kbps`, `elapsed = 11,622.56 ± 1,520.65 ms`) vs `reno` (`goodput = 1,358.14 ± 164.33 kbps`, `elapsed = 12,002.51 ± 1,294.78 ms`). Even without a `tbf` bandwidth cap, `1.5%` loss limits steady `cwnd` near `~10 MSS`, placing `cubic` in its TCP-friendly Reno region (**no statistically significant difference between `cubic` and `reno`**).
+- **Comparable-path fairness (`docker_e2_e4_e6_e8_ci.json`, 200 clients x 5 Docker repeats):** `jains_lab = 0.9980 ± 0.0010`, `jains_hostel = 0.9977 ± 0.0008`, `jains_mobile = 0.9982 ± 0.0016`, `jains_per_student_across_groups = 0.9999 ± 0.0001`, `jains_clients = 0.9979 ± 0.0004`.
 
 ---
 
