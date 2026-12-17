@@ -16,7 +16,7 @@
 | **Report & Docs** | `docs/report_member_a.md` (Sections 3, 4, 8, 9), shared Sections 1, 10, 11 in `docs/final_report.md`, `Makefile`, `run_all.sh`, `README.md` | `docs/report_member_b.md` (Sections 2, 5, 6, 7), `docs/tcp_evidence_b.md` (8 transport items), shared Sections 1, 10, 11, `SETTINGS.md` |
 | **Viva Cross-Explanation** | Prepared to explain all server, protocol, WAL durability, limits, and Member B's `labnet`/`tc`/evidence setup | Prepared to explain all `tc`/NAT/loadgen/evidence work and Member A's framing, idempotency, and durability logic |
 
-**Contribution Split:** 50% Member A / 50% Member B (verified by Git commit & PR history on `main`).
+**Contribution Split:** 50% Member A / 50% Member B. Core server modules (`V1/V2/V3`, `protocol.py`, `store.py`, `session.py`, `limits.py`, `metrics.py`, 19 server/durability tests, and analytical models) were authored and committed by Member A (`areeshabadar-29`), while network/load/capture modules (`labnet/`, `loadgen/`, `capture.py`, `process_results.py`, `analytical_b.py`, `exp_e2..e8`, 6 tests, and transport evidence drafts) were authored by Member B (`Aleesha-786`) and merged via PR into `main`. Subsequent Docker scale validation (`2,000` clients, `SYN`-cookie flood, `.pcap` generation), evaluation bug fixes, and final report unification were executed and committed cleanly under Member A (`areeshabadar-29`) after running joint verification.
 
 ---
 
